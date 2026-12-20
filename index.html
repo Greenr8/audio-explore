@@ -3,315 +3,78 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Музыкальный тест</title>
+  <title>Выбор тестов — audio-explore</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 600px; margin: 20px auto; padding: 0 15px; }
-    button { padding: 12px 20px; font-size: 16px; margin: 5px; cursor: pointer; background: #4CAF50; color: white; border: none; border-radius: 4px; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    textarea { width: 100%; padding: 8px; box-sizing: border-box; margin-top: 5px; }
-    .record-section { margin: 15px 0; padding: 10px; background: #f0f0f0; border-radius: 6px; }
-    #stimulusText { font-weight: bold; font-size: 18px; margin-bottom: 10px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 30px 15px;
+      background: #f5f5f5;
+      color: #333;
+    }
+    h1 { text-align: center; margin-bottom: 10px; color: #2c3e50; font-size: 28px; }
+    .subtitle { text-align: center; color: #7f8c8d; margin-bottom: 30px; font-size: 16px; }
+    .menu-btn {
+      display: flex; align-items: center;
+      width: 100%; padding: 20px; margin-bottom: 15px;
+      font-size: 18px; font-weight: 600;
+      background: white; color: #2c3e50;
+      border: 2px solid #e0e0e0; border-radius: 12px;
+      cursor: pointer; text-decoration: none;
+      transition: all 0.2s;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .menu-btn:hover {
+      border-color: #3498db; background: #f8f9fa;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .menu-btn .icon { font-size: 28px; margin-right: 15px; }
+    .menu-btn .desc {
+      display: block; font-size: 14px; font-weight: 400;
+      color: #7f8c8d; margin-top: 4px;
+    }
+    .menu-btn.primary { background: #ebf5fb; border-color: #3498db; }
+    .menu-btn.primary:hover { background: #d6eaf8; }
+    .footer-note {
+      text-align: center; margin-top: 40px; font-size: 13px;
+      color: #95a5a6; padding: 15px; background: #fff3cd;
+      border-radius: 8px; border-left: 4px solid #ffc107;
+    }
   </style>
 </head>
 <body>
-  <div id="testContainer">
-    <div id="welcomeScreen">
-      <h2>Музыкальный тест</h2>
-      <input type="text" id="participantName" placeholder="Ваше имя" style="width:100%; padding:8px; margin-bottom:10px; box-sizing: border-box;">
-      <button id="startBtn">Начать тест</button>
-    </div>
-    <div id="instructionScreen" style="display:none; max-width:600px; margin:0 auto; padding:20px;">
-      <h2 style="color:#2c3e50;">Инструкция</h2>
-      <div style="background:#fff3cd; border-left:4px solid #ffc107; padding:15px; margin:20px 0; border-radius:4px;">
-        <strong>⚠️ Важно:</strong> После теста не забудьте заполнить анкету (если еще не заполнили)
-      </div>
-      <div style="background:#f8d7da; border-left:4px solid #dc3545; padding:15px; margin:20px 0; border-radius:4px;">
-        <strong>⚠️ Внимание:</strong> Тест очень капризен к разрешениям в браузере/телефоне. Если у браузера нет разрешения на запись звука или микрофон не подключен - записать вашу речь не получится.
-      </div>
-      <div style="background:#d1ecf1; border-left:4px solid #17a2b8; padding:15px; margin:20px 0; border-radius:4px;">
-        <strong>📝 Задание:</strong> ВНИМАНИЕ. пожалуйста если  у  вас работает микрофон, все ответы заполните вслух:) передкаждым ответом вслух нажимать записать.
-      </div>
-      <div style="background:#d1ecf1; border-left:4px solid #17a2b8; padding:15px; margin:20px 0; border-radius:4px;">
-        <strong>📝 Задание:</strong> 2 варианта выполнения теста — повторять текст <strong>или</strong> отвечать на вопрос.
-      </div>
-      <button id="startTestBtn" style="width:100%; padding:18px; font-size:18px; background:#27ae60; color:white; border:none; border-radius:8px; cursor:pointer; margin-top:20px;">Начать тест</button>
-    </div>
-    <div id="loadingMsg" style="display:none; text-align:center; margin-top:30px;">Загрузка...</div>
+  <h1>🧪 Выбор тестов</h1>
+  <p class="subtitle">Проект audio-explore</p>
 
-    <div id="stimulusArea" style="display:none;">
-      <p id="stimulusText"></p>
-      <audio id="stimulusAudio" controls style="width:100%; margin:15px 0;">
-        <source id="audioSource" src="" type="audio/mpeg">
-      </audio>
-      <button id="playBtn" style="display:none;">▶ Воспроизвести снова</button>
-      
-      <div style="margin-top: 20px;">
-        <label><strong>Текст нейтральный? расскажите:</strong></label>
-        <textarea id="textResponse" rows="3"></textarea>
-      </div>
-
-      <div class="record-section">
-        <p style="margin: 0 0 10px 0;"><strong>Запись голоса:</strong></p>
-        <button id="recordBtn">🎤 Начать запись</button>
-        <button id="stopRecordBtn" disabled>⏹ Стоп</button>
-        <button id="playRecordBtn" disabled>▶ Прослушать</button>
-        <button id="clearRecordBtn" disabled>🗑 Очистить</button>
-        <p id="recordStatus" style="margin: 10px 0 0 0; color: #555;"></p>
-      </div>
-
-      <button id="nextBtn" style="width: 100%; margin-top: 15px;">Далее →</button>
+  <a href="phonosemantic-test.html" class="menu-btn primary">
+    <span class="icon">🎨</span>
+    <div>
+      Фоносемантический тест
+      <span class="desc">Звук → цвет: гласные, согласные и высота тона на цветовом кольце</span>
     </div>
+  </a>
 
-    <div id="doneMsg" style="display:none; text-align:center;">
-      <h2>✅ Тест завершён!</h2>
-      <p>Спасибо за участие!</p>
+  <a href="test.html" class="menu-btn">
+    <span class="icon">🎵</span>
+    <div>
+      Музыкальный тест
+      <span class="desc">Текст и аудио-стимул — ответ вслух с записью голоса</span>
     </div>
+  </a>
+
+  <a href="survey.html" class="menu-btn">
+    <span class="icon">📋</span>
+    <div>
+      Анкета
+      <span class="desc">Короткая анкета (заполнить после прохождения тестов)</span>
+    </div>
+  </a>
+
+  <div class="footer-note">
+    🔬 <strong>Исследователю:</strong> для проверки меток в фоносемантическом тесте откройте его с параметром <code>?check=1</code> в конце адреса.
   </div>
-
-<script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxS612e5vnkHNAQCBdKXCj2EP_eVrNRnmA6iANvOeQhiQXoWhko78KSNjoGcQAX93yg/exec";
-  const REPO_NAME = 'audio-explore';
-
-  // Основные переменные теста
-  let currentRound = 0;
-  let currentStimulusId = null;
-  let sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-  let participantName = "";
-  let currentTextValue = null;
-  let currentAudioValue = null;
-  let textsList = [];
-  let audiosList = [];
-  let startTime = 0;
-  let stimulusShownTime = 0;
-
-  // Переменные для отдельной записи ответа
-  let mediaRecorder = null;
-  let audioChunks = [];
-  let recordedBlob = null;
-  let mediaStream = null;
-
-  const welcomeScreen = document.getElementById('welcomeScreen');
-  const loadingMsg = document.getElementById('loadingMsg');
-  const stimulusArea = document.getElementById('stimulusArea');
-  const doneMsg = document.getElementById('doneMsg');
-  const startBtn = document.getElementById('startBtn');
-  const nextBtn = document.getElementById('nextBtn');
-  const participantNameInput = document.getElementById('participantName');
-  const stimulusText = document.getElementById('stimulusText');
-  const stimulusAudio = document.getElementById('stimulusAudio');
-  const audioSource = document.getElementById('audioSource');
-  const playBtn = document.getElementById('playBtn');
-  const textResponse = document.getElementById('textResponse');
-  const recordBtn = document.getElementById('recordBtn');
-  const stopRecordBtn = document.getElementById('stopRecordBtn');
-  const playRecordBtn = document.getElementById('playRecordBtn');
-  const clearRecordBtn = document.getElementById('clearRecordBtn');
-  const recordStatus = document.getElementById('recordStatus');
-
-  // --- Обработчики старта ---
-  startBtn.addEventListener('click', async () => {
-    participantName = participantNameInput.value.trim() || 'Аноним';
-    welcomeScreen.style.display = 'none';
-    document.getElementById('instructionScreen').style.display = 'block';
-  });
-
-  document.getElementById('startTestBtn').addEventListener('click', async () => {
-    document.getElementById('instructionScreen').style.display = 'none';
-    loadingMsg.style.display = 'block';
-    await startTestWithLists();
-  });
-
-  // --- Загрузка и показ стимулов без повторов ---
-  async function startTestWithLists() {
-    try {
-      const resp = await fetch(SCRIPT_URL + '?action=getStimuliLists');
-      const data = await resp.json();
-      if (data.error) {
-        alert('Ошибка: ' + data.error);
-        loadingMsg.style.display = 'none';
-        welcomeScreen.style.display = 'block';
-        return;
-      }
-      textsList = data.texts;
-      audiosList = data.audios;
-      if (textsList.length === 0 || audiosList.length === 0) {
-        alert('Нет текстов или аудио в таблице.');
-        loadingMsg.style.display = 'none';
-        welcomeScreen.style.display = 'block';
-        return;
-      }
-      startTime = Date.now();
-      currentRound = 0;
-      await loadNextFromLists();
-    } catch (e) {
-      alert('Ошибка загрузки списков: ' + e.message);
-      loadingMsg.style.display = 'none';
-      welcomeScreen.style.display = 'block';
-    }
-  }
-
-  async function loadNextFromLists() {
-    if (currentRound >= textsList.length || currentRound >= audiosList.length) {
-      loadingMsg.style.display = 'none';
-      stimulusArea.style.display = 'none';
-      doneMsg.style.display = 'block';
-      return;
-    }
-    loadingMsg.style.display = 'block';
-    stimulusArea.style.display = 'none';
-
-    currentTextValue = textsList[currentRound];
-    currentAudioValue = audiosList[currentRound];
-    currentStimulusId = 'mix_' + currentRound;
-
-    stimulusText.textContent = currentTextValue;
-    stimulusShownTime = Date.now();
-
-    if (currentAudioValue) {
-      audioSource.src = 'https://greenr8.github.io/' + REPO_NAME + '/' + currentAudioValue;
-      stimulusAudio.load();
-      stimulusAudio.style.display = 'block';
-      playBtn.style.display = 'none';
-      stimulusAudio.play().catch(e => {
-        console.log('Автоплей заблокирован');
-        playBtn.style.display = 'inline-block';
-      });
-    } else {
-      stimulusAudio.style.display = 'none';
-      playBtn.style.display = 'none';
-    }
-
-    textResponse.value = '';
-    // Сброс записи
-    recordedBlob = null;
-    playRecordBtn.disabled = true;
-    clearRecordBtn.disabled = true;
-    recordBtn.disabled = false;
-    stopRecordBtn.disabled = true;
-    recordStatus.textContent = '';
-
-    loadingMsg.style.display = 'none';
-    stimulusArea.style.display = 'block';
-  }
-
-  playBtn.addEventListener('click', () => {
-    stimulusAudio.currentTime = 0;
-    stimulusAudio.play().catch(e => alert('Не удалось воспроизвести: ' + e.message));
-  });
-
-  // --- Отдельная запись голоса (рабочая) ---
-  recordBtn.addEventListener('click', async () => {
-    try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        recordStatus.textContent = '❌ Браузер не поддерживает запись';
-        return;
-      }
-      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      recordStatus.textContent = '🎤 Идёт запись...';
-      let mimeType = 'audio/webm';
-      if (!MediaRecorder.isTypeSupported('audio/webm')) {
-        mimeType = 'audio/mp4';
-      }
-      mediaRecorder = new MediaRecorder(mediaStream, { mimeType: mimeType });
-      audioChunks = [];
-      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-      mediaRecorder.onstop = () => {
-        recordedBlob = new Blob(audioChunks, { type: mimeType });
-        recordBtn.disabled = false;
-        stopRecordBtn.disabled = true;
-        playRecordBtn.disabled = false;
-        clearRecordBtn.disabled = false;
-        recordStatus.textContent = '✅ Запись готова (' + (recordedBlob.size / 1024).toFixed(1) + ' KB)';
-        if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
-      };
-      mediaRecorder.start();
-      recordBtn.disabled = true;
-      stopRecordBtn.disabled = false;
-      playRecordBtn.disabled = true;
-      clearRecordBtn.disabled = true;
-    } catch (err) {
-      console.error('Ошибка микрофона:', err);
-      if (err.name === 'NotAllowedError') {
-        recordStatus.textContent = '❌ Доступ к микрофону запрещён.';
-      } else if (err.name === 'NotFoundError') {
-        recordStatus.textContent = '❌ Микрофон не найден.';
-      } else {
-        recordStatus.textContent = '❌ Ошибка: ' + err.message;
-      }
-    }
-  });
-
-  stopRecordBtn.addEventListener('click', () => {
-    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-      mediaRecorder.stop();
-    }
-  });
-
-  playRecordBtn.addEventListener('click', () => {
-    if (recordedBlob) {
-      const url = URL.createObjectURL(recordedBlob);
-      new Audio(url).play();
-    }
-  });
-
-  clearRecordBtn.addEventListener('click', () => {
-    recordedBlob = null;
-    audioChunks = [];
-    playRecordBtn.disabled = true;
-    clearRecordBtn.disabled = true;
-    recordStatus.textContent = '';
-  });
-
-  function blobToBase64(blob) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result.split(',')[1]);
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
-  }
-
-  // --- Отправка ответа (текст + отдельное аудио) и тайминги ---
-  nextBtn.addEventListener('click', async () => {
-    // Если идёт запись, останавливаем
-    if (mediaRecorder && mediaRecorder.state === 'recording') {
-      mediaRecorder.stop();
-      await new Promise(resolve => setTimeout(resolve, 300));
-    }
-    const txt = textResponse.value.trim();
-    let audioBase64 = null;
-    if (recordedBlob) {
-      try { audioBase64 = await blobToBase64(recordedBlob); } catch(e) { console.error(e); }
-    }
-    nextBtn.disabled = true;
-    nextBtn.textContent = 'Отправка...';
-    try {
-      await fetch(SCRIPT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'submit',
-          stimulusId: currentStimulusId,
-          textResponse: txt,
-          audioData: audioBase64,
-          mimeType: mediaRecorder ? mediaRecorder.mimeType : '',
-          participantName: participantName,
-          sessionId: sessionId,
-          textValue: currentTextValue,
-          audioValue: currentAudioValue,
-          stimulusShownMs: stimulusShownTime - startTime,
-          responseMs: Date.now() - startTime
-        })
-      });
-      currentRound++;
-      await loadNextFromLists();
-    } catch (e) {
-      alert('Ошибка отправки: ' + e.message);
-    } finally {
-      nextBtn.disabled = false;
-      nextBtn.textContent = 'Далее →';
-    }
-  });
-</script>
 </body>
 </html>
