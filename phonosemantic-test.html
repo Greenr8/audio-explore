@@ -270,7 +270,6 @@
       <div class="note"><b>3. Тащите пин по кольцу</b> — он скользит по кольцу и меняет оттенок. Отпустите, когда цвет «совпадёт» со звуком.</div>
       <div class="note"><b>4. Несколько звуков в одном месте</b> — это нормально: пины разойдутся по радиусу, чтобы не перекрываться.</div>
       <div class="note"><b>5. Снять звук.</b> Утащите пин обратно в корзину — он снова станет плиткой. Отпустите мимо кольца и корзины — пин вернётся на прежнее место.</div>
-      <div class="note">Перед последним блоком — короткая проверка слуха: вы услышите три коротких сигнала и отметите, слышите ли каждый. Это нужно, чтобы убедиться, что на вашем устройстве всё воспроизводится корректно.</div>
       <div class="row" style="margin-top:14px">
         <button class="btn ghost" id="backFromInstr">← Назад</button>
         <button class="btn primary" id="goBtn" style="flex:1">К этапам →</button>
@@ -353,7 +352,7 @@ const CONFIG = {
   CHECK_KEY: "phono_check_mode",
   /* false — этап питча не добавляется вовсе (для чистого пилота по гласным).
      Калибровка при этом тоже не показывается. */
-  PITCH_ENABLED: false
+  PITCH_ENABLED: true
 };
 
 const STAGES = [
@@ -1473,8 +1472,7 @@ function startRun(){
     return;
   }
   if(state.RUN[0].type==='pitch'){
-    /* нет ни одного фонемного этапа — сразу калибровка */
-    UI.buildCalib(); showScreen("screenCalib");
+    goRun(0);
     return;
   }
   goRun(0);
@@ -1563,17 +1561,13 @@ function init(){
     const cur=state.RUN[state.runPos];
     if(cur.type==='pitch'){ finalize(); return; }
     const nxt=state.RUN[state.runPos+1];
-    if(nxt && nxt.type==='pitch'){
-      UI.buildCalib();
-      showScreen("screenCalib");
-      return;
-    }
+    if(!nxt){ finalize(); return; }
     goRun(state.runPos+1);
   });
   $("#prevStageBtn").addEventListener("click", ()=>{
     if(state.runPos===0){ showScreen("screenInstr"); return; }
     const cur=state.RUN[state.runPos];
-    if(cur.type==='pitch'){ UI.buildCalib(); showScreen("screenCalib"); return; }
+    if(cur.type==='pitch'){ goRun(state.runPos-1); return; }
     goRun(state.runPos-1);
   });
   $("#calibBack").addEventListener("click", ()=>{
