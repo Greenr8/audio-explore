@@ -1,16 +1,25 @@
 {
+  "1": [
+    {"file": "airpad.mp3", "label": "воздушный пэд (airpad)"},
+    {"file": "flutec.mp3", "label": "флейта (flute)"},
+    {"file": "harp.mp3", "label": "арфа (harp)"},
+    {"file": "celloc4.mp3", "label": "виолончель (cello)"},
+    {"file": "mixkit-short-wind-swoosh-1461.wav", "label": "свист ветра (wind swoosh)"},
+    {"file": "gunstun.mp3", "label": "резкий выстрел / стан (gunstun)"},
+    {"file": "synthbass.mp3", "label": "синтезатор-бас (synthbass)"}
+  ],
   "2": [
-    { "file": "Close_front_unrounded_vowel_i.ogg.mp3",     "label": "i /i/" },
-    { "file": "Close_front_rounded_vowel_y.ogg.mp3",       "label": "y /y/" },
-    { "file": "Close-mid_front_unrounded_vowel_e.ogg.mp3", "label": "e /e/" },
-    { "file": "Open-mid_front_unrounded_vowel_ɛ.ogg.mp3",  "label": "ɛ /ɛ/" },
-    { "file": "Open_front_unrounded_vowel_a.ogg.mp3",      "label": "a /a/" },
-    { "file": "Open_central_unrounded_vowel_ä.ogg.mp3",    "label": "ä /ä/" },
-    { "file": "Open_back_unrounded_vowel_ɑ.ogg.mp3",       "label": "ɑ /ɑ/" },
-    { "file": "Open_back_rounded_vowel_ɒ.ogg.mp3",         "label": "ɒ /ɒ/" },
-    { "file": "Open-mid_back_rounded_vowel_ɔ.ogg.mp3",     "label": "ɔ /ɔ/" },
-    { "file": "Close_mid_back_rounded_vowel_o.ogg.mp3",    "label": "o /o/" },
-    { "file": "Close_back_rounded_vowel_u.ogg.mp3",        "label": "u /u/" },
-    { "file": "Mid-central_vowel_ə.ogg.mp3",               "label": "ə /ə/" }
+    {"file": "Close_front_unrounded_vowel_i.ogg.mp3", "label": "i /i/"},
+    {"file": "Close_front_rounded_vowel_y.ogg.mp3", "label": "y /y/"},
+    {"file": "Close-mid_front_unrounded_vowel_e.ogg.mp3", "label": "e /e/"},
+    {"file": "Open-mid_front_unrounded_vowel_ɛ.ogg.mp3", "label": "ɛ /ɛ/"},
+    {"file": "Open_front_unrounded_vowel_a.ogg.mp3", "label": "a /a/"},
+    {"file": "Open_back_unrounded_vowel_ɑ.ogg.mp3", "label": "ɑ /ɑ/"},
+    {"file": "Open_back_rounded_vowel_ɒ.ogg.mp3", "label": "ɒ /ɒ/"},
+    {"file": "Close_mid_back_rounded_vowel_o.ogg.mp3", "label": "o /o/"},
+    {"file": "Open-mid_back_rounded_vowel_ɔ.ogg.mp3", "label": "ɔ /ɔ/"},
+    {"file": "Close_back_rounded_vowel_u.ogg.mp3", "label": "u /u/"},
+    {"file": "Mid-central_vowel_ə.ogg.mp3", "label": "ə /ə/"},
+    {"file": "Open_central_unrounded_vowel_ä.ogg.mp3", "label": "ä /ä/"}
   ]
 }
