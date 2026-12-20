@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Фоносемантический тест — звук и цвет</title>
+<style>
+  :root{
+    --bg:#0f1220; --panel:#181c2e; --panel2:#20253a; --ink:#eef1ff; --muted:#9aa3c7;
+    --accent:#7c5cff; --accent2:#36d6c3; --ok:#3ddc84; --warn:#ffb347; --err:#ff5c7a;
+    --line:rgba(255,255,255,.10); --radius:14px;
+    --tile-bg:#3a3f55; --tile-bg-hover:#444a63; --pin-bg:#c9cedb; --pin-ink:#1a1f2e;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0; overflow-x:hidden}
+  body{
+    background:radial-gradient(1200px 700px at 20% -10%, #1b2040 0%, transparent 60%),
+               radial-gradient(900px 600px at 110% 10%, #2a1840 0%, transparent 55%),
+               var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+    line-height:1.5; min-height:100vh; overscroll-behavior-y:none;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:clamp(10px,3vw,24px)}
+  h1{font-size:clamp(1.4rem,4vw,2rem); margin:.2em 0 .4em}
+  h2{font-size:clamp(1.1rem,3vw,1.5rem); margin:.4em 0 .6em}
+  p{margin:.5em 0}
+  .muted{color:var(--muted)} .center{text-align:center}
+
+  .topbar{display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;
+    padding:10px 14px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:12px}
+  .brand{font-weight:700; letter-spacing:.3px}
+  .brand small{display:block; font-weight:400; color:var(--muted); font-size:.78em}
+  .topbar nav{display:flex; gap:6px; flex-wrap:wrap}
+  .pill{padding:7px 12px; border-radius:999px; border:1px solid var(--line); background:var(--panel2);
+    color:var(--ink); font-size:.85rem; cursor:pointer; text-decoration:none; transition:.15s}
+  .pill:hover{border-color:var(--accent); color:#fff}
+
+  .progress{display:flex; gap:6px; margin:6px 0 12px; flex-wrap:wrap}
+  .progress .seg{flex:1 1 0; min-width:48px; height:8px; border-radius:6px; background:var(--panel2); border:1px solid var(--line); overflow:hidden}
+  .progress .seg .fill{height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .35s}
+  .progress .lbl{font-size:.7rem; color:var(--muted); text-align:center; margin-top:4px}
+
+  .screen{display:none; animation:fade .25s ease}
+  .screen.on{display:block}
+  @keyframes fade{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:clamp(12px,3vw,20px); margin-bottom:12px}
+  .card.alt{background:var(--panel2)}
+
+  input[type=text]{width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--line);
+    background:#12152a; color:var(--ink); font-size:1rem; outline:none}
+  input[type=text]:focus{border-color:var(--accent)}
+
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:12px 18px; border-radius:10px; border:1px solid var(--line); background:var(--panel2);
+    color:var(--ink); font-size:1rem; font-weight:600; cursor:pointer; transition:.15s; text-decoration:none}
+  .btn:hover{border-color:var(--accent); color:#fff}
+  .btn:disabled{opacity:.5; cursor:not-allowed}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),#5a3cff); border-color:transparent; color:#fff}
+  .btn.ghost{background:transparent}
+  .btn.big{padding:16px 22px; font-size:1.08rem; width:100%}
+  .btn.small{padding:8px 12px; font-size:.88rem}
+  .btn.icon{padding:6px 9px; font-size:.85rem; line-height:1}
+  .row{display:flex; gap:10px; flex-wrap:wrap}
+  .row.between{justify-content:space-between; align-items:center}
+
+  .note{padding:12px 14px; border-radius:10px; border-left:4px solid var(--accent); background:rgba(124,92,255,.08); margin:10px 0}
+  .note.warn{border-color:var(--warn); background:rgba(255,179,71,.08)}
+  .note.err{border-color:var(--err); background:rgba(255,92,122,.08)}
+  .note.ok{border-color:var(--ok); background:rgba(61,220,132,.08)}
+  .note b{color:#fff}
+
+  .stage-head{display:flex; flex-direction:column; gap:6px; margin-bottom:8px}
+  .stage-title{font-weight:700; font-size:clamp(1rem,2.6vw,1.3rem)}
+  .stage-instr{color:var(--muted); font-size:.92rem}
+  .stage-badge{display:inline-block; font-size:.72rem; color:var(--warn); border:1px solid var(--warn); border-radius:6px; padding:2px 8px; margin-left:8px; vertical-align:middle}
+  .badge-check{display:inline-block; font-size:.72rem; color:var(--accent2); border:1px solid var(--accent2); border-radius:6px; padding:2px 8px; margin-left:8px; vertical-align:middle}
+
+  /* Чекбокс режима проверки */
+  .check-row{display:flex; gap:10px; align-items:flex-start; margin:12px 0; padding:10px 12px;
+    border:1px solid var(--line); border-radius:10px; background:var(--panel2); cursor:pointer}
+  .check-row input{margin-top:4px; width:18px; height:18px; accent-color:var(--accent)}
+  .check-row .txt{font-size:.88rem}
+  .check-row .txt small{display:block; color:var(--muted)}
+
+  /* Пин: 24px круглый, серый, с номером */
+  .pin{position:absolute; width:24px; height:24px; border-radius:50%;
+    background:var(--pin-bg); color:var(--pin-ink); font-size:11px; font-weight:800;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 3px 8px rgba(0,0,0,.55), 0 0 0 2px rgba(0,0,0,.3);
+    cursor:grab; touch-action:none; user-select:none; transition:box-shadow .12s; z-index:5}
+  .pin:hover{box-shadow:0 0 0 3px var(--accent2), 0 3px 12px rgba(0,0,0,.5)}
+  .pin.playing{box-shadow:0 0 0 3px var(--accent2), 0 3px 12px rgba(0,0,0,.5)}
+  .pin.dragging{z-index:9999; cursor:grabbing}
+
+  /* Призрак позиции при перетаскивании плитки на кольцо */
+  .ghost-pin{position:absolute; width:24px; height:24px; border-radius:50%;
+    border:2px dashed rgba(255,255,255,.9); background:rgba(255,255,255,.16); color:#fff;
+    font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center;
+    transform:translate(-50%,-50%); pointer-events:none; z-index:4; opacity:0; transition:opacity .1s}
+  .ghost-pin.show{opacity:1}
+
+  /* Плитка: серая, единый размер, номер + ▶ (в режиме проверки ещё метка) */
+  .tile{user-select:none; touch-action:none;
+    width:clamp(64px,16vw,76px); height:clamp(64px,16vw,76px); border-radius:12px;
+    border:1px solid rgba(255,255,255,.12); background:var(--tile-bg); color:#fff;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    cursor:grab; font-weight:700; box-shadow:0 4px 14px rgba(0,0,0,.35); transition:transform .12s, box-shadow .12s, background .12s}
+  .tile .num{font-size:clamp(1.35rem,5vw,1.7rem); line-height:1}
+  .tile .play{font-size:.6rem; opacity:.55; letter-spacing:1px}
+  .tile .lbl{font-size:.55rem; font-weight:600; color:#ffe9a8; opacity:.9; max-width:92%;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:0}
+  .tile:hover{transform:translateY(-2px); background:var(--tile-bg-hover); box-shadow:0 8px 22px rgba(0,0,0,.45)}
+  .tile.playing{box-shadow:0 0 0 3px var(--accent2), 0 8px 22px rgba(0,0,0,.45)}
+  .tile.dragging{position:fixed !important; z-index:9999; pointer-events:none; transform:scale(1.08) rotate(-2deg); box-shadow:0 16px 40px rgba(0,0,0,.6); cursor:grabbing}
+  .tile.disabled{opacity:.35; cursor:not-allowed; border-style:dashed; background:#23283a}
+  .tile.disabled .play{color:var(--err); opacity:.8}
+
+  .tray-wrap{margin-top:14px}
+  .tray-label{font-size:.78rem; color:var(--muted); margin-bottom:6px}
+  .tray{display:flex; flex-wrap:wrap; gap:8px; padding:12px;
+    background:rgba(0,0,0,.22); border:1px dashed var(--line); border-radius:12px;
+    min-height:clamp(90px,24vh,150px); align-content:flex-start; overflow-y:auto; max-height:30vh}
+
+  /* Кольцо: conic-gradient + mask для прозрачного центра, толщина 35% радиуса.
+     Обязательно КВАДРАТ (aspect-ratio без height-override), иначе эллипс
+     и геометрия пинов разъедется с маской. */
+  .circle-wrap{position:relative; width:min(560px,92vw,48vh); aspect-ratio:1/1; margin:8px auto 4px;
+    background:radial-gradient(circle at 50% 50%, rgba(124,92,255,.06), transparent 60%)}
+  .ring-outer{position:absolute; inset:0; border-radius:50%;
+    background:conic-gradient(from 0deg, red, #ff8000, yellow, lime, cyan, blue, magenta, red);
+    opacity:.85; box-shadow:0 10px 40px rgba(0,0,0,.45); touch-action:none;
+    -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 35%), #000 calc(100% - 35%));
+            mask:radial-gradient(farthest-side, transparent calc(100% - 35%), #000 calc(100% - 35%))}
+  .ring-center-dot{position:absolute; left:50%; top:50%; width:10px; height:10px; border-radius:50%;
+    background:rgba(255,255,255,.25); transform:translate(-50%,-50%); pointer-events:none}
+
+  /* Калибровка питча */
+  .calib-row{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;
+    padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--panel2); margin:8px 0}
+  .calib-row .label{font-weight:600}
+  .calib-row .label small{display:block; color:var(--muted); font-weight:400; font-size:.78rem}
+  .calib-buttons{display:flex; gap:6px}
+  .calib-buttons .btn{padding:7px 12px; font-size:.85rem}
+  .calib-buttons .btn.hear.active{background:var(--ok); border-color:transparent; color:#06210f}
+  .calib-buttons .btn.nohear.active{background:var(--err); border-color:transparent; color:#fff}
+
+  /* Конструктор наборов */
+  .b-stage{margin-bottom:14px}
+  .b-stage-head{display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:6px}
+  .b-stage-head .t{font-weight:700}
+  .b-stage-head .t small{display:block; color:var(--muted); font-weight:400; font-size:.76rem}
+  .b-count{padding:3px 10px; border-radius:999px; background:var(--panel); border:1px solid var(--line); font-size:.78rem}
+  .b-add{display:block; width:100%; padding:10px; border:2px dashed var(--line); border-radius:10px;
+    background:transparent; color:var(--muted); font-size:.9rem; cursor:pointer; text-align:center; transition:.15s}
+  .b-add:hover{border-color:var(--accent); color:var(--ink)}
+  .b-item{display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 10px;
+    background:var(--panel); border:1px solid var(--line); border-radius:10px; margin:6px 0}
+  .b-item .b-name{flex:1 1 160px; min-width:0; font-size:.85rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .b-item .b-name small{display:block; color:var(--muted); font-size:.72rem; overflow:hidden; text-overflow:ellipsis}
+  .b-item input[type=text]{width:150px; padding:6px 9px; font-size:.82rem; border-radius:8px}
+  .b-item .ord{color:var(--muted); font-weight:800; min-width:22px; text-align:center}
+  .b-empty{color:var(--muted); font-size:.82rem; padding:6px 2px}
+
+  .result-box{background:#0c1024; border:1px solid var(--line); border-radius:10px; padding:12px;
+    font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.78rem; max-height:240px; overflow:auto; white-space:pre-wrap; word-break:break-word}
+  .stat{display:flex; gap:8px; flex-wrap:wrap; margin:6px 0}
+  .stat .chip{padding:6px 10px; border-radius:8px; background:var(--panel2); border:1px solid var(--line); font-size:.82rem}
+
+  .toast{position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:#0c1024; color:#fff;
+    padding:10px 16px; border-radius:10px; border:1px solid var(--accent); z-index:10000; font-size:.9rem;
+    box-shadow:0 8px 30px rgba(0,0,0,.5); opacity:0; pointer-events:none; transition:.2s; max-width:90vw; text-align:center}
+  .toast.show{opacity:1; bottom:28px}
+
+  .scan-overlay{position:fixed; inset:0; background:rgba(8,10,20,.92); display:flex; align-items:center; justify-content:center; z-index:20000; text-align:center; padding:20px}
+  .scan-overlay .box{max-width:420px}
+  .scan-bar{height:6px; border-radius:6px; background:var(--panel2); overflow:hidden; margin:14px 0}
+  .scan-bar .fill{height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .25s}
+
+  @media (max-width:560px){
+    .topbar nav .pill{font-size:.78rem; padding:6px 9px}
+    .b-item input[type=text]{width:120px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">Фоносемантический тест<small>звук ↔ цвет · пины на цветовом кольце</small></div>
+    <nav>
+      <a class="pill" href="mic-test.html">Микрофон</a>
+      <a class="pill" href="survey.html">Анкета</a>
+    </nav>
+  </div>
+
+  <div id="progressWrap" style="display:none">
+    <div class="progress" id="progressSegs"></div>
+    <div class="lbl" id="progressLbl"></div>
+  </div>
+
+  <section class="screen on" id="screenWelcome">
+    <div class="card">
+      <h1>Звуки на цветовом кольце</h1>
+      <p class="muted">Исследование звукового символизма. Вы слушаете пронумерованные стимулы и ставите их на цветовое кольцо — туда, где, по вашему ощущению, звук «звучит» этим цветом. Правильных ответов нет.</p>
+      <div class="note"><b>Как проходит:</b> до 4 этапов фонем на кольце — гласные (МФА), палатальность, шумные согласные, все фонемы — плюс дополнительный этап высоты тона (питч). Пустые этапы пропускаются автоматически.</div>
+      <label style="display:block;margin:14px 0 6px;font-weight:600">Ваше имя / псевдоним</label>
+      <input type="text" id="participantName" placeholder="Например: Анна К. или anon-42" autocomplete="off">
+      <label class="check-row" for="checkModeBox">
+        <input type="checkbox" id="checkModeBox">
+        <span class="txt">Режим проверки (для исследователя)
+          <small>На плитках видны метки звуков, тап по пину показывает метку и файл. Участнику не показывать.</small>
+        </span>
+      </label>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary big" id="startBtn">Начать (папка sounds/) →</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn big" id="openBuilderBtn">🧩 Конструктор наборов — свои звуки без переименования</button>
+      </div>
+      <p class="muted center" style="font-size:.8rem;margin-top:10px">⏱ Около 5–8 минут · 🔊 Включите звук</p>
+    </div>
+  </section>
+
+  <section class="screen" id="screenBuilder">
+    <div class="card">
+      <h2>🧩 Конструктор наборов</h2>
+      <p class="muted">Выберите свои аудиофайлы для каждого этапа — переименовывать в <code>1.mp3, 2.mp3</code> не нужно: номер на плитке = позиция в списке. Файлы остаются в вашем браузере (localStorage), никуда не загружаются. Порядок меняйте стрелками ↑↓, каждому звуку можно дать метку (например <code>а /a/</code>) — участник её не увидит, она попадёт в выгрузку.</p>
+      <div id="builderList"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary big" id="builderLaunchBtn">▶ Запустить тест с этими наборами</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn small" id="builderExportBtn">⬇ Экспорт набора (.json)</button>
+        <button class="btn small" id="builderImportBtn">⬆ Импорт набора (.json)</button>
+        <button class="btn small ghost" id="builderClearBtn">Очистить всё</button>
+        <button class="btn small ghost" id="builderBackBtn">← На главную</button>
+      </div>
+      <input type="file" id="builderImportFile" accept=".json,application/json" style="display:none">
+      <p class="muted" id="builderStatus" style="font-size:.82rem;margin-top:8px"></p>
+    </div>
+  </section>
+
+  <section class="screen" id="screenInstr">
+    <div class="card">
+      <h2>Как работать с кольцом</h2>
+      <div id="instrNotes"></div>
+      <div class="note ok"><b>1. Послушайте звук.</b> Тапните по плитке с номером в корзине или по уже поставленному пину — звук проиграется.</div>
+      <div class="note"><b>2. Поставьте пин.</b> Перетащите плитку на цветовое кольцо — она превратится в маленький круглый пин с номером. Угол на кольце = выбранный оттенок.</div>
+      <div class="note"><b>3. Тащите пин по кольцу</b> — он скользит по кольцу и меняет оттенок. Отпустите, когда цвет «совпадёт» со звуком.</div>
+      <div class="note"><b>4. Несколько звуков в одном месте</b> — это нормально: пины разойдутся по радиусу, чтобы не перекрываться.</div>
+      <div class="note"><b>5. Снять звук.</b> Утащите пин обратно в корзину — он снова станет плиткой. Отпустите мимо кольца и корзины — пин вернётся на прежнее место.</div>
+      <div class="note err"><b>Питч</b> — дополнительный этап. Перед ним короткая калибровка: проверим, что вы слышите низкий, средний и высокий тон. Сами тоны генерируются прямо в браузере.</div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn ghost" id="backFromInstr">← Назад</button>
+        <button class="btn primary" id="goBtn" style="flex:1">К этапам →</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="screenStage">
+    <div id="app"></div>
+    <div class="row between" style="margin-top:10px">
+      <button class="btn ghost" id="prevStageBtn">← Назад</button>
+      <span class="muted" id="stageCounter"></span>
+      <button class="btn primary" id="nextStageBtn">Далее →</button>
+    </div>
+  </section>
+
+  <section class="screen" id="screenCalib">
+    <div class="card">
+      <h2>Калибровка слуха <span class="stage-badge">перед питчем</span></h2>
+      <p class="muted">Перед дополнительным этапом высоты тона убедитесь, что вы слышите низкий, средний и высокий тон. Нажмите «▶ Слушать», затем отметьте, слышите ли вы тон.</p>
+      <div id="calibList"></div>
+      <div class="note warn" id="calibWarn" style="display:none">⚠ Вы отметили, что не слышите один или несколько тонов. Этап питча всё равно можно пройти, но результаты могут быть неточными.</div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn ghost" id="calibBack">← Назад</button>
+        <button class="btn primary" id="calibNext" style="flex:1">К этапу питча →</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="screenDone">
+    <div class="card center">
+      <h2>✅ Тест пройден</h2>
+      <p class="muted">Спасибо! Ваши ответы сохранены локально и отправлены в таблицу.</p>
+      <div class="stat" id="statChips"></div>
+      <div class="row" style="justify-content:center;margin-top:12px">
+        <button class="btn" id="downloadJsonBtn">⬇ Скачать JSON</button>
+        <button class="btn" id="downloadCsvBtn">⬇ Скачать CSV</button>
+        <a class="btn ghost" href="survey.html">Перейти к анкете →</a>
+      </div>
+    </div>
+    <div class="card alt">
+      <h2>Сырые данные ответа</h2>
+      <p class="muted" style="font-size:.85rem">Если отправка в таблицу не прошла — скопируйте этот блок и пришлите вручную.</p>
+      <div class="result-box" id="resultBox"></div>
+      <button class="btn" id="retrySendBtn" style="margin-top:10px">↻ Повторить отправку</button>
+      <p class="muted" id="sendStatus" style="font-size:.85rem;margin-top:8px"></p>
+    </div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="scan-overlay" id="scanOverlay" style="display:none">
+  <div class="box">
+    <h2>Загрузка стимулов…</h2>
+    <p class="muted" id="scanText">Сканируем папки со звуками</p>
+    <div class="scan-bar"><div class="fill" id="scanFill"></div></div>
+    <p class="muted" id="scanCount" style="font-size:.82rem"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   КОНФИГУРАЦИЯ
+   Все этапы — на цветовом кольце (одобренный интерфейс).
+   Два источника звуков:
+     'folders' — папка sounds/ рядом с html: 1/, 2/, 3/, 4/ (N.mp3),
+                 автоскан HEAD-запросами или sounds/manifest.json;
+     'builder' — конструктор наборов (свои файлы, localStorage).
+   Питч — Web Audio API, без файлов.
+   Режим проверки (?check=1 | ?check=0 | чекбокс) — метки видны
+   исследователю, участник их не видит.
+   ============================================================ */
+const CONFIG = {
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbxS612e5vnkHNAQCBdKXCj2EP_eVrNRnmA6iANvOeQhiQXoWhko78KSNjoGcQAX93yg/exec",
+  AUDIO_BASE: "./sounds/",
+  STORE_KEY: "phono_test_results_v4",
+  BUILDER_KEY: "phono_builder_sets_v1",
+  CHECK_KEY: "phono_check_mode"
+};
+
+const STAGES = [
+  { id:"vowels_ipa", folder:"1",
+    shortTitle:"Гласные (МФА)",
+    instr:"Послушайте гласные звуки и поставьте каждый на тот оттенок кольца, который он у вас вызывает.",
+    sounds:[] },
+  { id:"palatality", folder:"2",
+    shortTitle:"Палатальность (мягкость ↔ твёрдость)",
+    instr:"Мягкие, светлые звуки чаще «хотят» в тёплую часть круга, твёрдые, тёмные — в холодную. Расставьте все звуки.",
+    sounds:[] },
+  { id:"sibilants", folder:"3",
+    shortTitle:"Шумные согласные",
+    instr:"Шипящие, свистящие, глухие и звонкие — расставьте их по цветовому кольцу по вашему ощущению.",
+    sounds:[] },
+  { id:"all_phonemes", folder:"4",
+    shortTitle:"Все фонемы вместе",
+    instr:"Смешанный набор звуков: постройте итоговую карту — какой звук каким цветом «звучит» для вас.",
+    sounds:[] }
+];
+
+/* Этап 5: питч. Web Audio, 6 нот 250–1000 Гц (логарифм). Без файлов. */
+const PITCH_NOTES = (function(){
+  const n=[]; for(let i=0;i<6;i++){ n.push(Math.round(250*Math.pow(4, i/5))); } return n;
+})(); /* [250, 330, 435, 574, 758, 1000] */
+const PITCH_SOUNDS = PITCH_NOTES.map((f,i)=>({ id:"p"+(i+1), num:i+1, freq:f, label:f+" Гц" }));
+const PITCH_STAGE_DEF = { id:"pitch",
+  shortTitle:"Питч (высота тона)",
+  instr:"Низкие тона часто кажутся тёмными цветами, высокие — светлыми. Прослушайте тоны и расставьте их по кольцу.",
+  sounds:PITCH_SOUNDS };
+
+const CALIB_TONES = [
+  { freq:250,  label:"Низкий тон",   sub:"250 Гц" },
+  { freq:574,  label:"Средний тон",  sub:"~574 Гц" },
+  { freq:1000, label:"Высокий тон",  sub:"1000 Гц" }
+];
+
+/* ============================================================
+   СОСТОЯНИЕ
+   stages[stageId].presented  = {soundId: ts первого показа}
+   stages[stageId].placements = {soundId: {angle, radiusOffset, ts,
+     rtMs (первый показ → первая постановка), redragCount}}
+   pitch.presented / pitch.placements / pitch.calib — аналогично.
+   RUN — этапы, реально участвующие (пустые папки пропускаются).
+   ============================================================ */
+const state = {
+  participantName:"",
+  sessionId:"sess_"+Date.now()+"_"+Math.random().toString(36).slice(2,9),
+  startTime:0,
+  source:"folders",           /* 'folders' | 'builder' */
+  checkMode:false,
+  RUN:[],                     /* [{type:'stage', idx, def} | {type:'pitch', def}] */
+  runPos:0,
+  stages:{},
+  pitch:{placements:{}, presented:{}, calib:{}}
+};
+/* Метки стимулов: участник не видит (кроме режима проверки) */
+const LABELS = {};
+
+/* ============================================================
+   УТИЛИТЫ
+   ============================================================ */
+function $(sel, root){return (root||document).querySelector(sel);}
+function $all(sel, root){return Array.from((root||document).querySelectorAll(sel));}
+function toast(msg, ms=2200){
+  const t=$("#toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"), ms);
+}
+function fileFromUrl(url){
+  if(!url) return "";
+  const s=String(url); const p=s.split('?')[0].split('/');
+  return p[p.length-1] || s;
+}
+function humanSize(bytes){
+  if(!bytes && bytes!==0) return "";
+  if(bytes<1024) return bytes+" Б";
+  if(bytes<1048576) return (bytes/1024).toFixed(1)+" КБ";
+  return (bytes/1048576).toFixed(2)+" МБ";
+}
+
+/* ============================================================
+   АУДИО
+   Файлы: кеш Audio + прелоад (первый тап без лага).
+   Питч: triangle (гармоники слышны на дешёвом динамике) +
+   для <400 Гц вторая гармоника синусом — иначе низкие ноты
+   на динамике телефона почти не слышны.
+   ============================================================ */
+let _ac=null;
+function audioCtx(){ if(!_ac){ const AC=window.AudioContext||window.webkitAudioContext; if(AC) _ac=new AC(); } return _ac; }
+
+const Pitch = {
+  play(freq){
+    const c=audioCtx(); if(!c) return; if(c.state==='suspended') c.resume();
+    const dur=0.35, fade=0.005, t0=c.currentTime;
+    const osc=c.createOscillator();
+    osc.type='triangle';              /* вместо sine: слышно на телефонах */
+    osc.frequency.value=freq;
+    const g=c.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.3, t0+fade);
+    g.gain.setValueAtTime(0.3, t0+dur-fade);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    osc.connect(g); g.connect(c.destination);
+    osc.start(t0); osc.stop(t0+dur+0.02);
+    if(freq < 400){
+      const h=c.createOscillator(); h.type='sine'; h.frequency.value=freq*2;
+      const hg=c.createGain();
+      hg.gain.setValueAtTime(0.0001, t0);
+      hg.gain.exponentialRampToValueAtTime(0.12, t0+fade);
+      hg.gain.setValueAtTime(0.12, t0+dur-fade);
+      hg.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+      h.connect(hg); hg.connect(c.destination);
+      h.start(t0); h.stop(t0+dur+0.02);
+    }
+  }
+};
+
+const _audioCache = {};
+function preloadAll(){
+  const urls=new Set();
+  STAGES.forEach(st=>st.sounds.forEach(s=>{ if(s.audioUrl) urls.add(s.audioUrl); }));
+  urls.forEach(u=>{
+    if(_audioCache[u]) return;
+    try{ const a=new Audio(); a.src=u; a.preload="auto"; a.load(); _audioCache[u]=a; }catch(_){}
+  });
+  return urls.size;
+}
+
+const SoundPlayer = {
+  play(sound, el){
+    if(el){ el.classList.add('playing'); setTimeout(()=>el.classList.remove('playing'), 450); }
+    if(sound.freq!==undefined){ Pitch.play(sound.freq); return; }
+    if(!sound.audioUrl){ toast('Нет аудио для стимула #'+sound.num); return; }
+    let a=_audioCache[sound.audioUrl];
+    if(!a){ a=new Audio(sound.audioUrl); _audioCache[sound.audioUrl]=a; }
+    try{
+      a.pause();
+      try{ a.currentTime=0; }catch(_){}
+      const pr=a.play();
+      if(pr && pr.catch) pr.catch(()=>{ toast('Не удалось воспроизвести #'+sound.num); });
+    }catch(e){ toast('Ошибка воспроизведения'); }
+  },
+  unlock(){ const c=audioCtx(); if(c && c.state==='suspended') c.resume(); }
+};
+
+/* ============================================================
+   КОНСТРУКТОР НАБОРОВ
+   sets = { "1":[{name,label,dataUrl,size}, ...], "2":[...], ... }
+   dataUrl хранится в localStorage (клипы по 300–500 мс влезают
+   с запасом; при переполнении — предупреждение + экспорт .json).
+   ============================================================ */
+const Builder = (function(){
+  const sets = {"1":[],"2":[],"3":[],"4":[]};
+  let quotaWarned=false;
+
+  function load(){
+    try{
+      const raw=localStorage.getItem(CONFIG.BUILDER_KEY);
+      if(raw){
+        const data=JSON.parse(raw);
+        ["1","2","3","4"].forEach(k=>{
+          if(Array.isArray(data[k])) sets[k]=data[k].filter(it=>it&&it.dataUrl);
+        });
+      }
+    }catch(_){}
+  }
+  function save(){
+    try{
+      localStorage.setItem(CONFIG.BUILDER_KEY, JSON.stringify(sets));
+      return true;
+    }catch(e){
+      if(!quotaWarned){
+        quotaWarned=true;
+        status('⚠ Набор не влез в автосохранение браузера (слишком большие файлы). В этой сессии он работает, но после перезагрузки пропадёт — сохраните набор через «Экспорт .json».');
+      }
+      return false;
+    }
+  }
+  function status(msg){
+    const el=$("#builderStatus"); if(el) el.textContent=msg||"";
+  }
+  function total(){ return ["1","2","3","4"].reduce((n,k)=>n+sets[k].length,0); }
+
+  function readFile(file){
+    return new Promise((resolve,reject)=>{
+      if(file.size > 4*1024*1024){ reject(new Error('файл '+file.name+' больше 4 МБ — клипы должны быть короткими')); return; }
+      const fr=new FileReader();
+      fr.onload=()=>resolve({name:file.name, size:file.size, dataUrl:String(fr.result), label:''});
+      fr.onerror=()=>reject(new Error('не удалось прочитать '+file.name));
+      fr.readAsDataURL(file);
+    });
+  }
+  async function addFiles(stageKey, files){
+    const added=[];
+    for(const f of files){
+      try{ const it=await readFile(f); sets[stageKey].push(it); added.push(it.name); }
+      catch(e){ status('⚠ '+e.message); }
+    }
+    save(); render();
+    return added;
+  }
+  function removeItem(stageKey, idx){ sets[stageKey].splice(idx,1); save(); render(); }
+  function moveItem(stageKey, idx, dir){
+    const arr=sets[stageKey]; const j=idx+dir;
+    if(j<0||j>=arr.length) return;
+    const t=arr[idx]; arr[idx]=arr[j]; arr[j]=t;
+    save(); render();
+  }
+  function setLabel(stageKey, idx, label){ sets[stageKey][idx].label=label; save(); }
+  function clearStage(stageKey){ sets[stageKey]=[]; save(); render(); }
+  function clearAll(){ ["1","2","3","4"].forEach(k=>sets[k]=[]); save(); render(); }
+
+  function preview(dataUrl){
+    try{ const a=new Audio(dataUrl); a.play().catch(()=>{}); }catch(_){}
+  }
+
+  function exportJson(){
+    const data={version:1, exported:new Date().toISOString(), stages:sets};
+    const blob=new Blob([JSON.stringify(data)], {type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a"); a.href=url; a.download="phono-набор.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function importJson(file){
+    const fr=new FileReader();
+    fr.onload=()=>{
+      try{
+        const data=JSON.parse(String(fr.result));
+        const st=data.stages||data;
+        let n=0;
+        ["1","2","3","4"].forEach(k=>{
+          if(Array.isArray(st[k])){
+            const clean=st[k].filter(it=>it&&it.dataUrl);
+            sets[k]=clean; n+=clean.length;
+          }
+        });
+        save(); render();
+        status('Импортировано звуков: '+n+'.');
+      }catch(e){ status('⚠ Не удалось прочитать файл: '+e.message); }
+    };
+    fr.readAsText(file);
+  }
+
+  /* ---------- UI ---------- */
+  function render(){
+    const list=$("#builderList"); if(!list) return;
+    list.innerHTML="";
+    STAGES.forEach((st,i)=>{
+      const key=String(i+1);
+      const card=document.createElement("div"); card.className="card alt b-stage";
+      const head=document.createElement("div"); head.className="b-stage-head";
+      head.innerHTML='<div class="t">'+(i+1)+'. '+st.shortTitle
+        +'<small>'+st.instr+'</small></div>'
+        +'<span class="b-count">'+sets[key].length+' зв.</span>';
+      card.appendChild(head);
+
+      sets[key].forEach((it, idx)=>{
+        const row=document.createElement("div"); row.className="b-item";
+        const ord=document.createElement("span"); ord.className="ord"; ord.textContent=String(idx+1);
+        const play=document.createElement("button"); play.className="btn small icon"; play.textContent="▶"; play.title="Прослушать";
+        play.addEventListener("click", ()=>preview(it.dataUrl));
+        const name=document.createElement("div"); name.className="b-name";
+        const span=document.createElement("span"); span.textContent=it.label||it.name;
+        const small=document.createElement("small"); small.textContent=it.name+' · '+humanSize(it.size);
+        name.append(span, small);
+        const lab=document.createElement("input"); lab.type="text"; lab.placeholder="метка (напр. а /a/)";
+        lab.value=it.label||"";
+        lab.addEventListener("change", ()=>setLabel(key, idx, lab.value.trim()));
+        const up=document.createElement("button"); up.className="btn small icon"; up.textContent="↑"; up.title="Выше (меньше номер)";
+        up.addEventListener("click", ()=>moveItem(key, idx, -1));
+        const down=document.createElement("button"); down.className="btn small icon"; down.textContent="↓"; down.title="Ниже (больше номер)";
+        down.addEventListener("click", ()=>moveItem(key, idx, +1));
+        const del=document.createElement("button"); del.className="btn small icon"; del.textContent="✕"; del.title="Убрать";
+        del.addEventListener("click", ()=>removeItem(key, idx));
+        row.append(ord, play, name, lab, up, down, del);
+        card.appendChild(row);
+      });
+      if(sets[key].length===0){
+        const e=document.createElement("div"); e.className="b-empty"; e.textContent="Пусто — этап будет пропущен.";
+        card.appendChild(e);
+      }
+
+      const add=document.createElement("button"); add.className="b-add";
+      add.textContent="+ Добавить аудиофайлы (mp3 / wav / ogg — имена любые)";
+      const fi=document.createElement("input"); fi.type="file"; fi.accept="audio/*,.mp3,.wav,.ogg,.m4a"; fi.multiple=true; fi.style.display="none";
+      add.addEventListener("click", ()=>fi.click());
+      fi.addEventListener("change", async ()=>{
+        const files=Array.from(fi.files||[]);
+        fi.value="";
+        if(files.length){ status('Читаем '+files.length+' файл(ов)…'); await addFiles(key, files); status(''); }
+      });
+      card.appendChild(fi); card.appendChild(add);
+      if(sets[key].length>0){
+        const clr=document.createElement("button"); clr.className="btn small ghost"; clr.textContent="Очистить этап";
+        clr.style.marginTop="6px";
+        clr.addEventListener("click", ()=>clearStage(key));
+        card.appendChild(clr);
+      }
+      list.appendChild(card);
+    });
+    const launch=$("#builderLaunchBtn"); if(launch) launch.disabled = total()===0;
+  }
+
+  function launch(){
+    if(total()===0){ toast("Добавьте хотя бы один звук"); return false; }
+    state.source="builder";
+    STAGES.forEach((st,i)=>{
+      const key=String(i+1);
+      st.sounds = sets[key].map((it,k)=>({
+        id: st.id+'_'+(k+1), num:k+1, audioUrl:it.dataUrl, label:it.label||"", fileName:it.name
+      }));
+      LABELS[st.id]={};
+      st.sounds.forEach(s=>{ LABELS[st.id][s.id]=s.label||s.fileName||""; });
+    });
+    preloadAll();
+    resetSession();
+    buildRun();
+    return true;
+  }
+
+  function initUI(){
+    load(); render();
+    $("#openBuilderBtn").addEventListener("click", ()=>{ render(); showScreen("screenBuilder"); });
+    $("#builderBackBtn").addEventListener("click", ()=> showScreen("screenWelcome"));
+    $("#builderLaunchBtn").addEventListener("click", ()=>{
+      if(!launch()) return;
+      state.startTime=Date.now();
+      showScreen("screenInstr");
+      fillInstrNotes();
+    });
+    $("#builderExportBtn").addEventListener("click", exportJson);
+    $("#builderImportBtn").addEventListener("click", ()=>$("#builderImportFile").click());
+    $("#builderImportFile").addEventListener("change", ()=>{
+      const f=($("#builderImportFile").files||[])[0];
+      if(f) importJson(f);
+      $("#builderImportFile").value="";
+    });
+    $("#builderClearBtn").addEventListener("click", ()=>{
+      if(confirm("Удалить все звуки из конструктора?")){ clearAll(); status("Набор очищен."); }
+    });
+  }
+
+  return {initUI, render, launch, sets, total};
+})();
+
+/* ============================================================
+   АВТОСКАН ПАПОК (режим 'folders')
+   manifest.json (если есть) — приоритет; иначе HEAD 1.mp3..N до 404.
+   ============================================================ */
+const Scanner = (function(){
+  async function headExists(url){
+    try{
+      const r=await fetch(url, {method:'HEAD', cache:'no-store'});
+      return r.ok;
+    }catch(e){ return false; }
+  }
+  async function scanFolder(baseUrl, maxN){
+    const urls=[];
+    for(let i=1;i<=maxN;i++){
+      const url=baseUrl+'/'+i+'.mp3';
+      if(await headExists(url)){ urls.push(url); }
+      else break;
+    }
+    return urls;
+  }
+  async function tryManifest(baseUrl){
+    try{
+      const r=await fetch(baseUrl+'manifest.json', {cache:'no-store'});
+      if(!r.ok) return null;
+      return await r.json();
+    }catch(e){ return null; }
+  }
+  function normEntry(base, key, entry){
+    if(typeof entry === 'string') return {url: base+key+'/'+entry, label:null};
+    if(entry && typeof entry==='object' && entry.file) return {url: base+key+'/'+entry.file, label: entry.label||null};
+    return null;
+  }
+  async function scanAll(onProg){
+    const base=CONFIG.AUDIO_BASE;
+    const manifest=await tryManifest(base);
+    const total=4; let done=0;
+    const result={stageSounds:[[],[],[],[]]};
+    const order=['1','2','3','4'];
+
+    for(let k=0;k<order.length;k++){
+      const key=order[k];
+      onProg(done, total, 'Папка '+key+'…');
+      let items=[];
+      if(manifest && manifest[key] && manifest[key].length){
+        items = manifest[key].map(e=>normEntry(base, key, e)).filter(Boolean);
+      } else {
+        items = (await scanFolder(base+key, 48)).map(url=>({url, label:null}));
+      }
+      result.stageSounds[k]=items;
+      done++; onProg(done, total, 'Папка '+key+': '+items.length+' файлов');
+    }
+    return result;
+  }
+  return {scanAll, scanFolder, tryManifest};
+})();
+
+function fillSounds(scan){
+  scan.stageSounds.forEach((items, i)=>{
+    const st=STAGES[i];
+    st.sounds = items.map((it, k)=>({ id: st.id+'_'+(k+1), num:k+1, audioUrl:it.url, label:it.label||"", fileName:fileFromUrl(it.url) }));
+    LABELS[st.id]={};
+    st.sounds.forEach(s=>{ if(s.label) LABELS[st.id][s.id]=s.label; });
+  });
+}
+
+/* RUN: непустые этапы + питч последним. Пустые папки пропускаются. */
+function buildRun(){
+  state.RUN = STAGES
+    .map((def, idx)=>({type:"stage", idx, def}))
+    .filter(r=>r.def.sounds.length>0);
+  state.RUN.push({type:"pitch", def:PITCH_STAGE_DEF});
+  state.runPos=0;
+}
+/* Новый запуск (папка или конструктор) = новая сессия: чистим
+   размещения прошлой сессии, иначе пины «восстанавливаются»
+   из-за совпадающих soundId. */
+function resetSession(){
+  state.sessionId="sess_"+Date.now()+"_"+Math.random().toString(36).slice(2,9);
+  state.stages={};
+  state.pitch={placements:{}, presented:{}, calib:{}};
+  state.runPos=0;
+  sendStatus="pending";
+}
+function lastStagePos(){
+  for(let i=state.RUN.length-1;i>=0;i--){ if(state.RUN[i].type==="stage") return i; }
+  return -1;
+}
+function pitchPos(){ return state.RUN.length-1; }
+
+/* ============================================================
+   DRAG ENGINE — Pointer Events, tap vs drag (<6px = tap).
+   reset() чистит и transform (пины используют translate).
+   ============================================================ */
+const Drag = (function(){
+  function targetUnder(x,y){
+    const els=document.elementsFromPoint(x,y);
+    for(const el of els){
+      if(!el || !el.classList) continue;
+      if(el.classList.contains('ring-outer')) return {kind:'ring', el};
+      if(el.classList.contains('circle-wrap'))return {kind:'ring', el};
+      if(el.classList.contains('tray'))       return {kind:'tray', el};
+      if(el.classList.contains('pin'))        return {kind:'pin', el};
+    }
+    return null;
+  }
+  function attach(el, ctx){
+    let pid=null, sx=0, sy=0, dragging=false, w=0, h=0;
+
+    el.addEventListener('pointerdown', e=>{
+      if(e.button!==undefined && e.button!==0) return;
+      if(el.dataset.locked==='1') return;
+      e.preventDefault();
+      pid=e.pointerId;
+      try{ el.setPointerCapture(pid); }catch(_){}
+      sx=e.clientX; sy=e.clientY; dragging=false;
+      SoundPlayer.unlock();
+    });
+    el.addEventListener('pointermove', e=>{
+      if(pid===null) return;
+      const dx=e.clientX-sx, dy=e.clientY-sy;
+      if(!dragging){
+        if(Math.hypot(dx,dy) > 6){
+          dragging=true;
+          const r=el.getBoundingClientRect(); w=r.width; h=r.height;
+          el.classList.add('dragging');
+          el.style.width=w+'px'; el.style.height=h+'px';
+          if(ctx.onDragStart) ctx.onDragStart(el);
+        } else return;
+      }
+      el.style.position='fixed'; el.style.zIndex='9999';
+      el.style.left=(e.clientX-w/2)+'px'; el.style.top=(e.clientY-h/2)+'px';
+      el.style.pointerEvents='none';
+      if(ctx.onDragMove) ctx.onDragMove(el, e.clientX, e.clientY);
+    });
+    function reset(){
+      el.classList.remove('dragging');
+      el.style.left=''; el.style.top=''; el.style.width=''; el.style.height='';
+      el.style.position=''; el.style.zIndex=''; el.style.pointerEvents=''; el.style.transform='';
+    }
+    function cancel(){
+      if(pid===null && !dragging) return;
+      reset(); dragging=false; pid=null;
+      if(ctx.onCancel) ctx.onCancel(el);
+    }
+    el.addEventListener('pointerup', e=>{
+      if(pid===null) return;
+      try{ el.releasePointerCapture(pid); }catch(_){}
+      const wasDrag=dragging; dragging=false; pid=null;
+      if(!wasDrag){
+        if(ctx.onTap) ctx.onTap(el);
+        return;
+      }
+      const tgt=targetUnder(e.clientX, e.clientY);
+      reset();
+      if(ctx.onDrop) ctx.onDrop(el, tgt, {x:e.clientX, y:e.clientY});
+    });
+    el.addEventListener('pointercancel', cancel);
+    el.addEventListener('lostpointercapture', ()=>{ if(dragging) cancel(); });
+  }
+  return {attach, targetUnder};
+})();
+
+/* ============================================================
+   UI: кольцо для всех этапов
+   ============================================================ */
+const UI = (function(){
+
+  function buildProgress(){
+    const wrap=$("#progressWrap"); wrap.style.display="block";
+    const segs=$("#progressSegs"); segs.innerHTML="";
+    const N=state.RUN.length;
+    for(let i=0;i<N;i++){
+      const seg=document.createElement("div"); seg.className="seg";
+      const fill=document.createElement("div"); fill.className="fill";
+      seg.appendChild(fill); segs.appendChild(seg);
+      const f=(i<state.runPos)?1:(i===state.runPos?0.45:0);
+      fill.style.width=(f*100)+"%";
+    }
+    const isPitch = state.RUN[state.runPos] && state.RUN[state.runPos].type==='pitch';
+    const lbl = state.RUN[state.runPos] ? (isPitch ? 'Питч' : state.RUN[state.runPos].def.shortTitle) : '';
+    $("#progressLbl").textContent = lbl+(isPitch?' (доп.)':'')+" · шаг "+(state.runPos+1)+" из "+N;
+  }
+
+  /* Плитка: номер + ▶ (в режиме проверки ещё метка). */
+  function makeTile(sound){
+    const t=document.createElement("div");
+    t.className="tile"; t.dataset.soundId=sound.id; t.__sound=sound;
+    const num=document.createElement("span"); num.className="num"; num.textContent=sound.num;
+    const pl=document.createElement("span"); pl.className="play"; pl.textContent="▶";
+    t.append(num, pl);
+    if(state.checkMode && sound.label){
+      const lb=document.createElement("span"); lb.className="lbl"; lb.textContent=sound.label;
+      t.appendChild(lb);
+    }
+    if(sound.freq===undefined && !sound.audioUrl){ t.classList.add('disabled'); t.title='нет аудио'; }
+    return t;
+  }
+  /* Пин: 24px круглый серый с номером */
+  function makePin(sound){
+    const p=document.createElement("div");
+    p.className="pin"; p.dataset.soundId=sound.id; p.__sound=sound;
+    const s=document.createElement("span"); s.textContent=sound.num;
+    p.appendChild(s);
+    if(state.checkMode){
+      const extra=[];
+      if(sound.label) extra.push(sound.label);
+      if(sound.fileName) extra.push(sound.fileName);
+      if(sound.freq!==undefined) extra.push(sound.freq+" Гц");
+      p.title='#'+sound.num+(extra.length?' · '+extra.join(' · '):'');
+    }
+    return p;
+  }
+
+  /* ---------- ГЕОМЕТРИЯ КОЛЬЦА ---------- */
+  function pinRingRadius(wrap){
+    const r=wrap.getBoundingClientRect();
+    return r.width/2 * (1 - 0.35/2); /* 0.825*R — середина кольца толщиной 35%R */
+  }
+  function angleFromPoint(wrap, x, y){
+    const r=wrap.getBoundingClientRect();
+    const cx=r.left+r.width/2, cy=r.top+r.height/2;
+    let ang=Math.atan2(y-cy, x-cx)*180/Math.PI + 90;
+    if(ang<0) ang+=360; if(ang>=360) ang-=360;
+    return ang;
+  }
+  /* Шаг радиального разлёта кластера: 0.06*R — даже 6 пинов
+     в одной точке остаются внутри кольца. */
+  function radiusStep(wrap){ return pinRingRadius(wrap) * 0.06; }
+  function maxOffset(wrap){ return pinRingRadius(wrap) * 0.16; }
+  function radiusOffsetForIndex(i, wrap){
+    if(i===0) return 0;
+    const sign=(i%2===1)?+1:-1;
+    const off=sign * Math.ceil(i/2) * radiusStep(wrap);
+    return Math.max(-maxOffset(wrap), Math.min(maxOffset(wrap), off));
+  }
+  function clusterPinsAt(angle, wrap, excludePin){
+    return $all(".pin", wrap).filter(p=>p!==excludePin && (()=>{let d=Math.abs(+p.dataset.angle-angle); return d>180?360-d:d;})() < 6);
+  }
+  /* Переразложить кластер: сортировка по времени постановки (orderTs),
+     кто раньше встал — ближе к кольцу. */
+  function recomputeClusterAngle(angle, wrap){
+    const cluster=clusterPinsAt(angle, wrap, null);
+    cluster.sort((a,b)=>(+a.dataset.orderTs||0)-(+b.dataset.orderTs||0));
+    cluster.forEach((p,i)=>{
+      const off=radiusOffsetForIndex(i, wrap);
+      p.dataset.radiusOffset=String(Math.round(off));
+      repositionPin(p, wrap);
+    });
+  }
+  function repositionPin(pin, wrap){
+    const angle=+pin.dataset.angle;
+    const off=+pin.dataset.radiusOffset||0;
+    const r=wrap.getBoundingClientRect();
+    const cx=r.width/2, cy=r.height/2;
+    const R=pinRingRadius(wrap)+off;
+    const rad=(angle-90)*Math.PI/180;
+    pin.style.position="absolute";
+    pin.style.left=(cx + R*Math.cos(rad))+"px";
+    pin.style.top =(cy + R*Math.sin(rad))+"px";
+    pin.style.transform="translate(-50%,-50%)";
+  }
+  function placePinOnRing(wrap, sound, angle, radiusOffset){
+    const pin=makePin(sound);
+    pin.dataset.angle=String(Math.round(angle));
+    pin.dataset.radiusOffset=String(Math.round(radiusOffset||0));
+    pin.dataset.orderTs=String(Date.now());
+    repositionPin(pin, wrap);
+    wrap.appendChild(pin);
+    attachPinDragRing(pin, sound, wrap);
+    return pin;
+  }
+
+  /* ---------- ПРИЗРАК ПОЗИЦИИ (плитка тащится на кольцо) ---------- */
+  let ghostEl=null;
+  function showGhost(wrap, angle, num){
+    if(!ghostEl || ghostEl.parentNode!==wrap){
+      hideGhost();
+      ghostEl=document.createElement("div"); ghostEl.className="ghost-pin";
+      wrap.appendChild(ghostEl);
+    }
+    const r=wrap.getBoundingClientRect();
+    const cx=r.width/2, cy=r.height/2;
+    const R=pinRingRadius(wrap);
+    const rad=(angle-90)*Math.PI/180;
+    ghostEl.textContent=String(num);
+    ghostEl.style.left=(cx+R*Math.cos(rad))+"px";
+    ghostEl.style.top =(cy+R*Math.sin(rad))+"px";
+    ghostEl.classList.add("show");
+  }
+  function hideGhost(){ if(ghostEl){ ghostEl.remove(); ghostEl=null; } }
+
+  /* ---------- ПОСТРОЕНИЕ ЭТАПА ---------- */
+  function buildRing(stage, isPitch){
+    const app=$("#app"); app.innerHTML="";
+    const card=document.createElement("div"); card.className="card"; app.appendChild(card);
+
+    const pos=state.runPos, N=state.RUN.length;
+    const head=document.createElement("div"); head.className="stage-head";
+    const title=document.createElement("div"); title.className="stage-title";
+    title.textContent="Этап "+(pos+1)+" из "+N+" · "+stage.shortTitle;
+    if(isPitch){
+      const b=document.createElement("span"); b.className="stage-badge"; b.textContent="дополнительный";
+      title.appendChild(b);
+    }
+    if(state.checkMode){
+      const b=document.createElement("span"); b.className="badge-check"; b.textContent="режим проверки";
+      title.appendChild(b);
+    }
+    const instr=document.createElement("div"); instr.className="stage-instr"; instr.textContent=stage.instr;
+    head.append(title, instr);
+    card.appendChild(head);
+
+    const wrap=document.createElement("div"); wrap.className="circle-wrap";
+    wrap.innerHTML='<div class="ring-outer"></div><div class="ring-center-dot"></div>';
+    card.appendChild(wrap);
+
+    const tw=document.createElement("div"); tw.className="tray-wrap";
+    const tl=document.createElement("div"); tl.className="tray-label";
+    tl.textContent="Стимулы — перетащите номер на кольцо (тап = послушать):";
+    tw.appendChild(tl);
+    const tray=document.createElement("div"); tray.className="tray";
+    tw.appendChild(tray);
+    card.appendChild(tw);
+
+    const store = isPitch ? state.pitch : (state.stages[stage.id]||(state.stages[stage.id]={placements:{}, presented:{}}));
+    if(!store.presented) store.presented={};
+    if(!store.placements) store.placements={};
+    const saved = store.placements;
+    stage.sounds.forEach(snd=>{
+      if(saved[snd.id]){
+        const p=saved[snd.id];
+        placePinOnRing(wrap, snd, p.angle, p.radiusOffset||0);
+      } else {
+        if(!store.presented[snd.id]) store.presented[snd.id]=Date.now();
+        const tile=makeTile(snd); tray.appendChild(tile);
+        attachTileDrag(tile, snd, wrap, tray, stage, isPitch);
+      }
+    });
+    persist();
+
+    $("#stageCounter").textContent="Этап "+(pos+1)+" из "+N+(isPitch?" (доп.)":"");
+  }
+
+  function currentStageObj(isPitch){
+    if(isPitch) return PITCH_STAGE_DEF;
+    const r=state.RUN[state.runPos];
+    return r ? r.def : STAGES[0];
+  }
+  /* Сохранение с сохранением истории:
+     - существующая запись: обновляем угол/офсет, redragCount++ если позиция
+       менялась, rtMs НЕ трогаем (время от первого показа до первой постановки);
+     - новая: rtMs = now - presented[soundId] (fallback: now - startTime). */
+  function saveRingPlacements(stageObj, wrap, isPitch){
+    const store = isPitch ? state.pitch : (state.stages[stageObj.id]||(state.stages[stageObj.id]={placements:{}, presented:{}}));
+    if(!store.presented) store.presented={};
+    if(!store.placements) store.placements={};
+    const seen=new Set();
+    $all(".pin", wrap).forEach(pin=>{
+      const id=pin.dataset.soundId; seen.add(id);
+      const angle=+pin.dataset.angle, off=+pin.dataset.radiusOffset||0;
+      const rec=store.placements[id];
+      if(rec){
+        if(rec.angle!==angle || (rec.radiusOffset||0)!==off){
+          rec.redragCount=(rec.redragCount||0)+1;
+        }
+        rec.angle=angle; rec.radiusOffset=off; rec.ts=Date.now();
+      } else {
+        const presented=store.presented[id]||state.startTime||Date.now();
+        store.placements[id]={angle, radiusOffset:off, ts:Date.now(),
+          rtMs:Date.now()-presented, redragCount:0};
+      }
+    });
+    Object.keys(store.placements).forEach(k=>{ if(!seen.has(k)) delete store.placements[k]; });
+    persist();
+  }
+
+  function attachTileDrag(tile, sound, wrap, tray, stage, isPitch){
+    Drag.attach(tile, {
+      onTap:(el)=>{ if(el.classList.contains('disabled')){ toast('Нет аудио для стимула #'+sound.num); return; } SoundPlayer.play(sound, el); },
+      onDragMove:(el, x, y)=>{
+        const ang=angleFromPoint(wrap, x, y);
+        showGhost(wrap, ang, sound.num);
+      },
+      onDrop:(el, tgt, pt)=>{
+        hideGhost();
+        if(!tgt) return;
+        if(tgt.kind==='ring' || (tgt.kind==='pin' && tgt.el.parentNode===wrap)){
+          const ang=angleFromPoint(wrap, pt.x, pt.y);
+          el.remove();
+          const idx=clusterPinsAt(ang, wrap, null).length;
+          const off=radiusOffsetForIndex(idx, wrap);
+          placePinOnRing(wrap, sound, ang, off);
+          saveRingPlacements(currentStageObj(isPitch), wrap, isPitch);
+        }
+        /* дроп мимо кольца/корзины = отмена, reset() уже вернул плитку в tray */
+      },
+      onCancel:()=>hideGhost()
+    });
+  }
+
+  function attachPinDragRing(pin, sound, wrap){
+    Drag.attach(pin, {
+      onTap:(el)=>{ SoundPlayer.play(sound, el); },
+      onDragStart:(el)=>{
+        el.__origAngle=+el.dataset.angle;
+        el.__origOffset=+el.dataset.radiusOffset||0;
+        delete el.dataset.dragAngle; delete el.dataset.offRing;
+      },
+      onDragMove:(el, x, y)=>{
+        const wr=wrap.getBoundingClientRect();
+        /* далеко за пределами кольца — кандидат на откат */
+        if(x<wr.left-40 || x>wr.right+40 || y<wr.top-40 || y>wr.bottom+40){ el.dataset.offRing='1'; }
+        else { delete el.dataset.offRing; }
+        const ang=angleFromPoint(wrap, x, y);
+        el.dataset.dragAngle=String(Math.round(ang));
+        /* пин скользит по кольцу под пальцем (вместо слепого следования за курсором) */
+        const cx=wr.width/2, cy=wr.height/2;
+        const R=pinRingRadius(wrap)+(+el.dataset.radiusOffset||0);
+        const rad=(ang-90)*Math.PI/180;
+        el.style.position='absolute'; el.style.zIndex='9999';
+        el.style.left=(cx+R*Math.cos(rad))+'px';
+        el.style.top =(cy+R*Math.sin(rad))+'px';
+        el.style.width=''; el.style.height='';
+        el.style.transform='translate(-50%,-50%) scale(1.15)';
+        el.style.pointerEvents='none';
+      },
+      onDrop:(el, tgt, pt)=>{
+        const trayEl=document.querySelector(".tray");
+        /* 1) явный дроп в tray → снять пин */
+        if(tgt && tgt.kind==='tray' && trayEl){
+          const oldAng=el.__origAngle;
+          el.remove();
+          recomputeClusterAngle(oldAng, wrap);
+          const isPitch = sound.freq!==undefined;
+          const tile=makeTile(sound); trayEl.appendChild(tile);
+          attachTileDrag(tile, sound, wrap, trayEl, currentStageObj(isPitch), isPitch);
+          saveRingPlacements(currentStageObj(isPitch), wrap, isPitch);
+          return;
+        }
+        const offRing = el.dataset.offRing==='1';
+        const onRingTgt = tgt && (tgt.kind==='ring' || (tgt.kind==='pin' && tgt.el.parentNode===wrap));
+        if(!offRing && (onRingTgt || el.dataset.dragAngle!==undefined)){
+          /* 2) дроп на кольце / в пределах wrap — ставим по углу пальца */
+          const newAng = el.dataset.dragAngle!==undefined ? +el.dataset.dragAngle : angleFromPoint(wrap, pt.x, pt.y);
+          const oldAng=el.__origAngle;
+          el.remove();
+          recomputeClusterAngle(oldAng, wrap);
+          const idx=clusterPinsAt(newAng, wrap, null).length;
+          const off=radiusOffsetForIndex(idx, wrap);
+          placePinOnRing(wrap, sound, newAng, off);
+          const isPitch = sound.freq!==undefined;
+          saveRingPlacements(currentStageObj(isPitch), wrap, isPitch);
+        } else {
+          /* 3) отпустили далеко от кольца и не над tray → откат на прежнее место */
+          const oldAng=el.__origAngle, oldOff=el.__origOffset||0;
+          el.remove();
+          recomputeClusterAngle(oldAng, wrap);
+          placePinOnRing(wrap, sound, oldAng, oldOff);
+          const isPitch = sound.freq!==undefined;
+          saveRingPlacements(currentStageObj(isPitch), wrap, isPitch);
+          toast("Пин возвращён на прежнее место");
+        }
+      }
+    });
+  }
+
+  /* ---------- КАЛИБРОВКА ПИТЧА ---------- */
+  function buildCalib(){
+    const list=$("#calibList"); list.innerHTML="";
+    state.pitch.calib = state.pitch.calib || {};
+    CALIB_TONES.forEach(t=>{
+      const row=document.createElement("div"); row.className="calib-row";
+      row.dataset.freq=String(t.freq);
+      const label=document.createElement("div"); label.className="label";
+      label.innerHTML=t.label+'<small>'+t.sub+'</small>';
+      const btns=document.createElement("div"); btns.className="calib-buttons";
+      btns.innerHTML='<button class="btn small play">▶ Слушать</button>'
+        +'<button class="btn small hear">Слышу</button>'
+        +'<button class="btn small nohear">Не слышу</button>';
+      row.append(label, btns);
+      list.appendChild(row);
+      const playBtn=row.querySelector(".play");
+      const hearBtn=row.querySelector(".hear");
+      const nohearBtn=row.querySelector(".nohear");
+      playBtn.addEventListener("click", ()=>{ SoundPlayer.unlock(); Pitch.play(t.freq); });
+      const setVal=(v)=>{ state.pitch.calib[t.freq]=v; hearBtn.classList.toggle("active", v==='hear'); nohearBtn.classList.toggle("active", v==='nohear'); updateCalibWarn(); };
+      hearBtn.addEventListener("click", ()=>setVal('hear'));
+      nohearBtn.addEventListener("click", ()=>setVal('nohear'));
+      if(state.pitch.calib[t.freq]){ setVal(state.pitch.calib[t.freq]); }
+    });
+    updateCalibWarn();
+  }
+  function updateCalibWarn(){
+    const vals=Object.values(state.pitch.calib||{});
+    const anyNohear = vals.some(v=>v==='nohear');
+    $("#calibWarn").style.display = (anyNohear) ? "block":"none";
+  }
+
+  /* ---------- ВАЛИДАЦИЯ ---------- */
+  function validateCurrent(){
+    const cur=state.RUN[state.runPos];
+    if(!cur) return true;
+    const isPitch = cur.type==='pitch';
+    const stageObj = cur.def;
+    const n=stageObj.sounds.length;
+    if(n===0){ return true; } /* пустые этапы в RUN не попадают */
+    const wrap=document.querySelector(".circle-wrap");
+    const placed = wrap ? $all(".pin", wrap).length : 0;
+    if(placed===0){ toast("Поставьте хотя бы часть звуков на кольцо"); return false; }
+    if(placed<n){ toast("На кольце "+placed+" из "+n+". Лучше расставить все.", 3000); }
+    saveRingPlacements(stageObj, wrap, isPitch);
+    return true;
+  }
+
+  return {buildProgress, buildRing, buildCalib, validateCurrent, saveRingPlacements, repositionPin};
+})();
+
+/* Репозиция пинов при ресайзе/повороте экрана */
+let _rzT=null;
+window.addEventListener('resize', ()=>{
+  clearTimeout(_rzT);
+  _rzT=setTimeout(()=>{
+    const wrap=document.querySelector('.circle-wrap');
+    if(wrap){ $all('.pin', wrap).forEach(p=>UI.repositionPin(p, wrap)); }
+  },150);
+});
+
+/* ============================================================
+   НАВИГАЦИЯ
+   ============================================================ */
+const SCREENS=["screenWelcome","screenBuilder","screenInstr","screenStage","screenCalib","screenDone"];
+function showScreen(id){
+  SCREENS.forEach(s=>{ const el=document.getElementById(s); if(el) el.classList.toggle('on', s===id); });
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function persist(){
+  try{
+    localStorage.setItem(CONFIG.STORE_KEY, JSON.stringify({
+      participantName:state.participantName,
+      sessionId:state.sessionId,
+      startTime:state.startTime,
+      source:state.source,
+      stages:state.stages,
+      pitch:state.pitch,
+      savedAt:Date.now()
+    }));
+  }catch(e){}
+}
+
+/* Есть ли реальные размещения (для beforeunload) */
+function hasPlacements(){
+  const stageAny = Object.values(state.stages).some(s=>s && s.placements && Object.keys(s.placements).length>0);
+  const pitchAny = state.pitch.placements && Object.keys(state.pitch.placements).length>0;
+  return stageAny || pitchAny;
+}
+
+/* Примечания на экране инструкции: что нашлось / что пропущено */
+function fillInstrNotes(){
+  const box=$("#instrNotes"); if(!box) return;
+  box.innerHTML="";
+  const emptyStages = STAGES.filter(st=>st.sounds.length===0).map(st=>st.shortTitle);
+  if(state.source==='folders'){
+    const totalStim = STAGES.reduce((n,st)=>n+st.sounds.length,0);
+    if(totalStim===0){
+      const d=document.createElement("div"); d.className="note err";
+      d.innerHTML='<b>Звуки не найдены.</b> В папке sounds/ нет файлов — будет доступен только этап питча. Добавьте звуки в sounds/1…4 или соберите свой набор в конструкторе (кнопка на главном экране).';
+      box.appendChild(d);
+    } else if(emptyStages.length>0){
+      const d=document.createElement("div"); d.className="note warn";
+      d.innerHTML='<b>Пропущены этапы без звуков:</b> '+emptyStages.join(", ")+'. Тест пойдёт по '+state.RUN.length+' этапам (включая питч).';
+      box.appendChild(d);
+    } else {
+      const d=document.createElement("div"); d.className="note ok";
+      d.innerHTML='<b>Загружено стимулов:</b> '+totalStim+' ('+STAGES.map(st=>st.sounds.length).join(" / ")+') из папки sounds/.';
+      box.appendChild(d);
+    }
+  } else {
+    const totalStim = STAGES.reduce((n,st)=>n+st.sounds.length,0);
+    const d=document.createElement("div"); d.className="note ok";
+    d.innerHTML='<b>Набор из конструктора:</b> '+totalStim+' звуков ('+STAGES.map(st=>st.sounds.length).join(" / ")+'). Пустые этапы пропущены.';
+    box.appendChild(d);
+  }
+  if(state.checkMode){
+    const d=document.createElement("div"); d.className="note warn";
+    d.innerHTML='<b>Режим проверки включён:</b> на плитках видны метки. Не забудьте выключить его перед запуском на участниках (чекбокс на главном экране).';
+    box.appendChild(d);
+  }
+}
+
+/* CSV: stage, soundId, participantName, sessionId, pos_or_angle, offset,
+   rtMs, redragCount, freq, label (UTF-8 BOM для Excel) */
+function buildCsvRows(){
+  const rows=[];
+  STAGES.forEach(st=>{
+    const store=state.stages[st.id]||{};
+    const pl=store.placements||{};
+    st.sounds.forEach(s=>{
+      const p=pl[s.id];
+      rows.push([st.id, s.id, state.participantName, state.sessionId,
+        p?p.angle:"", p?p.radiusOffset:"", p?p.rtMs:"", p?p.redragCount||0:"", "", s.label||""]);
+    });
+  });
+  const pp=state.pitch.placements||{};
+  PITCH_SOUNDS.forEach(s=>{
+    const p=pp[s.id];
+    rows.push(["pitch", s.id, state.participantName, state.sessionId,
+      p?p.angle:"", p?p.radiusOffset:"", p?p.rtMs:"", p?p.redragCount||0:"", s.freq, ""]);
+  });
+  return rows;
+}
+function buildCsv(){
+  const header=["stage","soundId","participantName","sessionId","pos_or_angle","offset","rtMs","redragCount","freq","label"];
+  return "\ufeff"+[header].concat(buildCsvRows())
+    .map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+}
+
+function buildPayload(){
+  return {
+    action:"submitPhono",
+    participantName:state.participantName,
+    sessionId:state.sessionId,
+    startTime:state.startTime,
+    durationMs:Date.now()-state.startTime,
+    clientTime:new Date().toISOString(),
+    userAgent:navigator.userAgent,
+    source:state.source,
+    stages:state.stages,
+    pitch:state.pitch,
+    labels:LABELS,
+    rows:buildCsvRows()
+  };
+}
+
+function renderResults(){
+  const p=buildPayload();
+  $("#resultBox").textContent = JSON.stringify(p, null, 2);
+  const chips=[];
+  STAGES.forEach(st=>{
+    const n=st.sounds.length;
+    if(n===0) return;
+    const pl=(state.stages[st.id]&&state.stages[st.id].placements)||{};
+    chips.push('<span class="chip">'+st.shortTitle+': '+Object.keys(pl).length+'/'+n+'</span>');
+  });
+  chips.push('<span class="chip">питч: '+Object.keys(state.pitch.placements||{}).length+'/'+PITCH_SOUNDS.length+'</span>');
+  $("#statChips").innerHTML = chips.join("");
+}
+
+let sendStatus="pending";
+async function sendToSheets(){
+  const p=buildPayload();
+  const statusEl=$("#sendStatus");
+  if(statusEl){ statusEl.textContent="Отправляем в таблицу…"; }
+  try{
+    const resp=await fetch(CONFIG.SCRIPT_URL, {
+      method:"POST",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify(p)
+    });
+    let ok=false;
+    try{
+      const txt=await resp.text();
+      let data; try{ data=JSON.parse(txt); }catch(_){ data=null; }
+      if(data && data.error){
+        if(/action|unknown|неизвестн/i.test(JSON.stringify(data))){
+          ok=await sendPerItem();
+        } else { throw new Error(data.error); }
+      } else { ok=true; }
+    }catch(_){ ok=true; }
+    sendStatus = ok ? "ok":"fail";
+    if(statusEl){ statusEl.innerHTML = ok ? '✅ Отправлено в таблицу.' : '⚠ Не удалось (данные сохранены локально — скачайте JSON).'; }
+  }catch(e){
+    const ok2=await sendPerItem();
+    sendStatus = ok2 ? "ok":"fail";
+    if(statusEl){ statusEl.innerHTML = ok2 ? '✅ Отправлено (поэлементно).' : '⚠ Сеть/Apps Script недоступен. Данные сохранены локально — скачайте JSON. ('+(e.message||e)+')'; }
+  }
+}
+
+/* Фолбэк: каждый звук отдельно через action 'submit' */
+async function sendPerItem(){
+  let okCount=0, total=0;
+  const sid=state.sessionId, name=state.participantName;
+  const sendOne=async (stimulusId, textResponse, textValue)=>{
+    total++;
+    try{
+      await fetch(CONFIG.SCRIPT_URL, {
+        method:"POST",
+        headers:{"Content-Type":"text/plain;charset=utf-8"},
+        body: JSON.stringify({ action:"submit", stimulusId, textResponse, audioData:null,
+          participantName:name, sessionId:sid, textValue, audioValue:null })
+      });
+      okCount++;
+    }catch(_){}
+  };
+  for(const st of STAGES){
+    const pl=(state.stages[st.id]&&state.stages[st.id].placements)||{};
+    for(const s of st.sounds){
+      const p=pl[s.id];
+      await sendOne("phono_"+st.id+"_"+s.id,
+        JSON.stringify({stage:st.id, soundId:s.id, num:s.num, label:s.label||"", fileName:s.fileName||"",
+          angle:p?p.angle:null, radiusOffset:p?p.radiusOffset:null, rtMs:p?p.rtMs:null,
+          redragCount:p?(p.redragCount||0):null}),
+        st.id+":#"+s.num);
+    }
+  }
+  const pp=state.pitch.placements||{};
+  for(const s of PITCH_SOUNDS){
+    const p=pp[s.id];
+    await sendOne("phono_pitch_"+s.id,
+      JSON.stringify({stage:"pitch", soundId:s.id, num:s.num, freq:s.freq,
+        angle:p?p.angle:null, radiusOffset:p?p.radiusOffset:null, rtMs:p?p.rtMs:null,
+        redragCount:p?(p.redragCount||0):null}),
+      "pitch:#"+s.num+"@"+s.freq+"Hz");
+  }
+  return okCount>0 && okCount>=total*0.5;
+}
+
+function downloadFile(filename, content, mime){
+  const blob=new Blob([content], {type:mime||"text/plain;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+
+/* ============================================================
+   ЗАПУСК ЭТАПОВ
+   ============================================================ */
+function goRun(pos){
+  state.runPos=pos;
+  const r=state.RUN[pos];
+  showScreen("screenStage");
+  UI.buildProgress();
+  UI.buildRing(r.def, r.type==='pitch');
+  const nxt=state.RUN[pos+1];
+  $("#prevStageBtn").style.visibility="visible";
+  $("#nextStageBtn").textContent =
+    (r.type==='pitch') ? "Завершить ✓" :
+    (nxt && nxt.type==='pitch') ? "К калибровке →" : "Далее →";
+}
+function startRun(){
+  if(state.RUN[0].type==='pitch'){
+    /* нет ни одного фонемного этапа — сразу калибровка */
+    UI.buildCalib(); showScreen("screenCalib");
+    return;
+  }
+  goRun(0);
+}
+function finalize(){
+  const r=state.RUN[state.runPos];
+  const wrap=document.querySelector(".circle-wrap");
+  if(wrap) UI.saveRingPlacements(r.def, wrap, r.type==='pitch');
+  persist();
+  renderResults();
+  showScreen("screenDone");
+  sendToSheets();
+}
+
+async function runScanAndStart(){
+  const overlay=$("#scanOverlay"); overlay.style.display="flex";
+  const fill=$("#scanFill"), text=$("#scanText"), count=$("#scanCount");
+  fill.style.width="0%"; count.textContent="";
+  try{
+    const scan=await Scanner.scanAll((done,total,t)=>{
+      text.textContent="Сканируем папки со звуками";
+      fill.style.width=(done/total*100)+"%";
+      count.textContent=t;
+    });
+    state.source="folders";
+    fillSounds(scan);
+    preloadAll();
+    resetSession();
+    buildRun();
+    overlay.style.display="none";
+    state.startTime=Date.now();
+    showScreen("screenInstr");
+    fillInstrNotes();
+  }catch(e){
+    overlay.style.display="none";
+    toast("Не удалось загрузить звуки: "+(e.message||e), 4000);
+    state.source="folders";
+    resetSession();
+    buildRun();
+    state.startTime=Date.now();
+    showScreen("screenInstr");
+    fillInstrNotes();
+  }
+}
+
+/* ============================================================
+   ИНИЦИАЛИЗАЦИЯ
+   ============================================================ */
+function initCheckMode(){
+  const params=new URLSearchParams(location.search);
+  if(params.get('check')==='1'){ state.checkMode=true; try{ localStorage.setItem(CONFIG.CHECK_KEY,'1'); }catch(_){} }
+  else if(params.get('check')==='0'){ state.checkMode=false; try{ localStorage.setItem(CONFIG.CHECK_KEY,'0'); }catch(_){} }
+  else { state.checkMode = localStorage.getItem(CONFIG.CHECK_KEY)==='1'; }
+  const box=$("#checkModeBox");
+  box.checked=state.checkMode;
+  box.addEventListener("change", ()=>{
+    state.checkMode=box.checked;
+    try{ localStorage.setItem(CONFIG.CHECK_KEY, state.checkMode?'1':'0'); }catch(_){}
+    if(state.checkMode) toast("Режим проверки включён: метки видны на плитках", 2600);
+  });
+}
+
+function init(){
+  initCheckMode();
+  Builder.initUI();
+
+  $("#startBtn").addEventListener("click", ()=>{
+    const name=$("#participantName").value.trim() || "Аноним";
+    state.participantName=name;
+    SoundPlayer.unlock();
+    runScanAndStart();
+  });
+  $("#backFromInstr").addEventListener("click", ()=> showScreen("screenWelcome"));
+  $("#goBtn").addEventListener("click", ()=>{
+    SoundPlayer.unlock();
+    startRun();
+  });
+  $("#nextStageBtn").addEventListener("click", ()=>{
+    if(!UI.validateCurrent()) return;
+    const cur=state.RUN[state.runPos];
+    if(cur.type==='pitch'){ finalize(); return; }
+    const nxt=state.RUN[state.runPos+1];
+    if(nxt && nxt.type==='pitch'){
+      UI.buildCalib();
+      showScreen("screenCalib");
+      return;
+    }
+    goRun(state.runPos+1);
+  });
+  $("#prevStageBtn").addEventListener("click", ()=>{
+    if(state.runPos===0){ showScreen("screenInstr"); return; }
+    const cur=state.RUN[state.runPos];
+    if(cur.type==='pitch'){ UI.buildCalib(); showScreen("screenCalib"); return; }
+    goRun(state.runPos-1);
+  });
+  $("#calibBack").addEventListener("click", ()=>{
+    const lp=lastStagePos();
+    if(lp<0){ showScreen("screenInstr"); return; }
+    goRun(lp);
+  });
+  $("#calibNext").addEventListener("click", ()=>{
+    const allAnswered = CALIB_TONES.every(t=> state.pitch.calib && state.pitch.calib[t.freq]);
+    if(!allAnswered){ toast("Отметьте слышимость для всех трёх тонов", 3000); return; }
+    goRun(pitchPos());
+  });
+  $("#downloadJsonBtn").addEventListener("click", ()=>{
+    downloadFile("phono_"+state.sessionId+".json", JSON.stringify(buildPayload(),null,2), "application/json");
+  });
+  $("#downloadCsvBtn").addEventListener("click", ()=>{
+    downloadFile("phono_"+state.sessionId+".csv", buildCsv(), "text/csv;charset=utf-8");
+  });
+  $("#retrySendBtn").addEventListener("click", ()=>{
+    $("#retrySendBtn").disabled=true;
+    sendToSheets().finally(()=>{ $("#retrySendBtn").disabled=false; });
+  });
+  window.addEventListener("beforeunload", (e)=>{
+    if(state.startTime && sendStatus!=="ok" && hasPlacements()){
+      e.preventDefault(); e.returnValue="";
+    }
+  });
+  document.addEventListener("pointerdown", ()=>SoundPlayer.unlock(), {once:true});
+}
+init();
+</script>
+</body>
+</html>
