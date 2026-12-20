@@ -170,6 +170,18 @@
   .stat{display:flex; gap:8px; flex-wrap:wrap; margin:6px 0}
   .stat .chip{padding:6px 10px; border-radius:8px; background:var(--panel2); border:1px solid var(--line); font-size:.82rem}
 
+  /* Большой статус отправки на финальном экране */
+  .send-status-big{
+    font-size:1.1rem; font-weight:800;
+    padding:14px 18px; border-radius:12px; margin:14px auto;
+    border:2px solid var(--line); background:var(--panel2);
+    text-align:center; letter-spacing:.2px;
+    max-width:520px;
+  }
+  .send-status-big.ok{background:rgba(61,220,132,.18); border-color:var(--ok); color:#d4ffe4}
+  .send-status-big.fail{background:rgba(255,92,122,.18); border-color:var(--err); color:#ffd9e0}
+  .send-status-big.wait{background:rgba(255,179,71,.14); border-color:var(--warn); color:#ffe9c2}
+
   .toast{position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:#0c1024; color:#fff;
     padding:10px 16px; border-radius:10px; border:1px solid var(--accent); z-index:10000; font-size:.9rem;
     box-shadow:0 8px 30px rgba(0,0,0,.5); opacity:0; pointer-events:none; transition:.2s; max-width:90vw; text-align:center}
@@ -302,20 +314,26 @@
   <section class="screen" id="screenDone">
     <div class="card center">
       <h2>✅ Тест пройден</h2>
-      <p class="muted">Спасибо! Ваши ответы сохранены локально и отправлены в таблицу.</p>
+      <p class="muted">Спасибо за участие!</p>
+
+      <div id="sendStatusBig" class="send-status-big wait">⏳ Отправляем результаты…</div>
+
       <div class="stat" id="statChips"></div>
       <div class="row" style="justify-content:center;margin-top:12px">
         <button class="btn" id="downloadJsonBtn">⬇ Скачать JSON</button>
         <button class="btn" id="downloadCsvBtn">⬇ Скачать CSV</button>
         <a class="btn ghost" href="survey.html">Перейти к анкете →</a>
       </div>
+      <div class="row" style="justify-content:center;margin-top:10px">
+        <button class="btn small" id="retrySendBtn">↻ Отправить ещё раз</button>
+      </div>
     </div>
     <div class="card alt">
-      <h2>Сырые данные ответа</h2>
-      <p class="muted" style="font-size:.85rem">Если отправка в таблицу не прошла — скопируйте этот блок и пришлите вручную.</p>
-      <div class="result-box" id="resultBox"></div>
-      <button class="btn" id="retrySendBtn" style="margin-top:10px">↻ Повторить отправку</button>
-      <p class="muted" id="sendStatus" style="font-size:.85rem;margin-top:8px"></p>
+      <details id="rawDataDetails">
+        <summary style="cursor:pointer;font-weight:600">Сырые данные (для исследователя)</summary>
+        <p class="muted" style="font-size:.85rem;margin-top:8px">Если отправка не прошла — скопируйте этот блок и пришлите вручную.</p>
+        <div class="result-box" id="resultBox"></div>
+      </details>
     </div>
   </section>
 
@@ -1373,11 +1391,23 @@ function renderResults(){
   $("#statChips").innerHTML = chips.join("");
 }
 
+function setSendUI(kind, message){
+  const big=$("#sendStatusBig");
+  if(big){
+    big.classList.remove("ok","fail","wait");
+    big.classList.add(kind);
+    big.textContent=message;
+  }
+  const details=$("#rawDataDetails");
+  if(details) details.open = (kind==="fail");
+  const retryBtn=$("#retrySendBtn");
+  if(retryBtn) retryBtn.style.display = (kind==="ok") ? "none" : "";
+}
+
 let sendStatus="pending";
 async function sendToSheets(){
   const p=buildPayload();
-  const statusEl=$("#sendStatus");
-  if(statusEl){ statusEl.textContent="Отправляем в таблицу…"; }
+  setSendUI("wait", "⏳ Отправляем результаты…");
   try{
     const resp=await fetch(CONFIG.SCRIPT_URL, {
       method:"POST",
@@ -1395,11 +1425,19 @@ async function sendToSheets(){
       } else { ok=true; }
     }catch(_){ ok=true; }
     sendStatus = ok ? "ok":"fail";
-    if(statusEl){ statusEl.innerHTML = ok ? '✅ Отправлено в таблицу.' : '⚠ Не удалось (данные сохранены локально — скачайте JSON).'; }
+    if(ok){
+      setSendUI("ok", "✅ Результаты отправлены — спасибо!");
+    } else {
+      setSendUI("fail", "⚠ Не удалось отправить. Скачайте JSON или нажмите «Отправить ещё раз».");
+    }
   }catch(e){
     const ok2=await sendPerItem();
     sendStatus = ok2 ? "ok":"fail";
-    if(statusEl){ statusEl.innerHTML = ok2 ? '✅ Отправлено (поэлементно).' : '⚠ Сеть/Apps Script недоступен. Данные сохранены локально — скачайте JSON. ('+(e.message||e)+')'; }
+    if(ok2){
+      setSendUI("ok", "✅ Результаты отправлены — спасибо!");
+    } else {
+      setSendUI("fail", "⚠ Нет связи. Скачайте JSON и пришлите вручную.");
+    }
   }
 }
 
