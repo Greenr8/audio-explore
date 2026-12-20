@@ -206,7 +206,7 @@
     <div class="card">
       <h1>Звуки на цветовом кольце</h1>
       <p class="muted">Исследование звукового символизма. Вы слушаете пронумерованные стимулы и ставите их на цветовое кольцо — туда, где, по вашему ощущению, звук «звучит» этим цветом. Правильных ответов нет.</p>
-      <div class="note"><b>Как проходит:</b> до 4 этапов фонем на кольце — гласные (МФА), палатальность, шумные согласные, все фонемы — плюс дополнительный этап высоты тона (питч). Пустые этапы пропускаются автоматически.</div>
+      <div class="note"><b>Как проходит:</b> несколько блоков: вы слушаете пронумерованные звуки и ставите каждый на цветовое кольцо. Правильных ответов нет.</div>
       <label style="display:block;margin:14px 0 6px;font-weight:600">Ваше имя / псевдоним</label>
       <input type="text" id="participantName" placeholder="Например: Анна К. или anon-42" autocomplete="off">
       <label style="display:block;margin:10px 0 4px;font-weight:600;font-size:.92rem">Возраст</label>
@@ -223,12 +223,15 @@
       <label style="display:block;margin:10px 0 4px;font-weight:600;font-size:.92rem">Другие языки, которые знаете</label>
       <input type="text" id="participantOtherLangs" placeholder="английский, немецкий… (если нет — оставьте пустым)" autocomplete="off">
       <p class="muted" style="font-size:.78rem;margin-top:12px">Нажимая «Начать», вы соглашаетесь на использование ваших ответов и демографических данных (возраст, языки) в исследовательских целях. Данные анонимны.</p>
-      <label class="check-row" for="checkModeBox">
-        <input type="checkbox" id="checkModeBox">
-        <span class="txt">Режим проверки (для исследователя)
-          <small>На плитках видны метки звуков, тап по пину показывает метку и файл. Участнику не показывать.</small>
-        </span>
-      </label>
+      <details style="margin-top:12px;font-size:.78rem;color:#9aa3c7">
+        <summary style="cursor:pointer">🔧 для исследователя</summary>
+        <label class="check-row" for="checkModeBox" style="margin-top:8px">
+          <input type="checkbox" id="checkModeBox">
+          <span class="txt">Режим проверки — показывать метки на плитках
+            <small>Не включать участникам.</small>
+          </span>
+        </label>
+      </details>
       <div class="row" style="margin-top:14px">
         <button class="btn primary big" id="startBtn">Начать (папка sounds/) →</button>
       </div>
@@ -267,7 +270,7 @@
       <div class="note"><b>3. Тащите пин по кольцу</b> — он скользит по кольцу и меняет оттенок. Отпустите, когда цвет «совпадёт» со звуком.</div>
       <div class="note"><b>4. Несколько звуков в одном месте</b> — это нормально: пины разойдутся по радиусу, чтобы не перекрываться.</div>
       <div class="note"><b>5. Снять звук.</b> Утащите пин обратно в корзину — он снова станет плиткой. Отпустите мимо кольца и корзины — пин вернётся на прежнее место.</div>
-      <div class="note err"><b>Питч</b> — дополнительный этап. Перед ним короткая калибровка: проверим, что вы слышите низкий, средний и высокий тон. Сами тоны генерируются прямо в браузере.</div>
+      <div class="note">Перед последним блоком — короткая проверка слуха: вы услышите три коротких сигнала и отметите, слышите ли каждый. Это нужно, чтобы убедиться, что на вашем устройстве всё воспроизводится корректно.</div>
       <div class="row" style="margin-top:14px">
         <button class="btn ghost" id="backFromInstr">← Назад</button>
         <button class="btn primary" id="goBtn" style="flex:1">К этапам →</button>
@@ -286,13 +289,13 @@
 
   <section class="screen" id="screenCalib">
     <div class="card">
-      <h2>Калибровка слуха <span class="stage-badge">перед питчем</span></h2>
-      <p class="muted">Перед дополнительным этапом высоты тона убедитесь, что вы слышите низкий, средний и высокий тон. Нажмите «▶ Слушать», затем отметьте, слышите ли вы тон.</p>
+      <h2>Проверка слуха</h2>
+      <p class="muted">Вы услышите три коротких сигнала. Нажмите «▶ Слушать», затем отметьте, слышите ли вы каждый.</p>
       <div id="calibList"></div>
-      <div class="note warn" id="calibWarn" style="display:none">⚠ Вы отметили, что не слышите один или несколько тонов. Этап питча всё равно можно пройти, но результаты могут быть неточными.</div>
+      <div class="note warn" id="calibWarn" style="display:none">⚠ Вы отметили, что не слышите один или несколько сигналов. Тест можно продолжить, но точность результата может быть ниже.</div>
       <div class="row" style="margin-top:14px">
         <button class="btn ghost" id="calibBack">← Назад</button>
-        <button class="btn primary" id="calibNext" style="flex:1">К этапу питча →</button>
+        <button class="btn primary" id="calibNext" style="flex:1">Продолжить →</button>
       </div>
     </div>
   </section>
@@ -354,21 +357,21 @@ const CONFIG = {
 };
 
 const STAGES = [
-  { id:"vowels_ipa", folder:"1",
-    shortTitle:"Гласные (МФА)",
-    instr:"Послушайте гласные звуки и поставьте каждый на тот оттенок кольца, который он у вас вызывает.",
+  { id:"set1", folder:"1",
+    shortTitle:"Набор 1",
+    instr:"Послушайте звуки и поставьте каждый на тот оттенок кольца, который он у вас вызывает. Правильных ответов нет — ориентируйтесь на первое впечатление.",
     sounds:[] },
-  { id:"palatality", folder:"2",
-    shortTitle:"Палатальность (мягкость ↔ твёрдость)",
-    instr:"Мягкие, светлые звуки чаще «хотят» в тёплую часть круга, твёрдые, тёмные — в холодную. Расставьте все звуки.",
+  { id:"set2", folder:"2",
+    shortTitle:"Набор 2",
+    instr:"Послушайте звуки и поставьте каждый на тот оттенок кольца, который он у вас вызывает. Правильных ответов нет — ориентируйтесь на первое впечатление.",
     sounds:[] },
-  { id:"sibilants", folder:"3",
-    shortTitle:"Шумные согласные",
-    instr:"Шипящие, свистящие, глухие и звонкие — расставьте их по цветовому кольцу по вашему ощущению.",
+  { id:"set3", folder:"3",
+    shortTitle:"Набор 3",
+    instr:"Послушайте звуки и поставьте каждый на тот оттенок кольца, который он у вас вызывает. Правильных ответов нет — ориентируйтесь на первое впечатление.",
     sounds:[] },
-  { id:"all_phonemes", folder:"4",
-    shortTitle:"Все фонемы вместе",
-    instr:"Смешанный набор звуков: постройте итоговую карту — какой звук каким цветом «звучит» для вас.",
+  { id:"set4", folder:"4",
+    shortTitle:"Набор 4",
+    instr:"Послушайте звуки и поставьте каждый на тот оттенок кольца, который он у вас вызывает. Правильных ответов нет — ориентируйтесь на первое впечатление.",
     sounds:[] }
 ];
 
@@ -377,15 +380,15 @@ const PITCH_NOTES = (function(){
   const n=[]; for(let i=0;i<6;i++){ n.push(Math.round(250*Math.pow(4, i/5))); } return n;
 })(); /* [250, 330, 435, 574, 758, 1000] */
 const PITCH_SOUNDS = PITCH_NOTES.map((f,i)=>({ id:"p"+(i+1), num:i+1, freq:f, label:f+" Гц" }));
-const PITCH_STAGE_DEF = { id:"pitch",
-  shortTitle:"Питч (высота тона)",
-  instr:"Низкие тона часто кажутся тёмными цветами, высокие — светлыми. Прослушайте тоны и расставьте их по кольцу.",
+const PITCH_STAGE_DEF = { id:"set5",
+  shortTitle:"Набор 5",
+  instr:"Послушайте звуки и поставьте каждый на тот оттенок кольца, который он у вас вызывает. Правильных ответов нет — ориентируйтесь на первое впечатление.",
   sounds:PITCH_SOUNDS };
 
 const CALIB_TONES = [
-  { freq:250,  label:"Низкий тон",   sub:"250 Гц" },
-  { freq:574,  label:"Средний тон",  sub:"~574 Гц" },
-  { freq:1000, label:"Высокий тон",  sub:"1000 Гц" }
+  { freq:250,  label:"Сигнал 1", sub:"" },
+  { freq:574,  label:"Сигнал 2", sub:"" },
+  { freq:1000, label:"Сигнал 3", sub:"" }
 ];
 
 /* ============================================================
@@ -889,8 +892,8 @@ const UI = (function(){
       fill.style.width=(f*100)+"%";
     }
     const isPitch = state.RUN[state.runPos] && state.RUN[state.runPos].type==='pitch';
-    const lbl = state.RUN[state.runPos] ? (isPitch ? 'Питч' : state.RUN[state.runPos].def.shortTitle) : '';
-    $("#progressLbl").textContent = lbl+(isPitch?' (доп.)':'')+" · шаг "+(state.runPos+1)+" из "+N;
+    const lbl = state.RUN[state.runPos] ? state.RUN[state.runPos].def.shortTitle : '';
+    $("#progressLbl").textContent = lbl+" · шаг "+(state.runPos+1)+" из "+N;
   }
 
   /* Плитка: номер + ▶ (в режиме проверки ещё метка). */
@@ -1010,8 +1013,8 @@ const UI = (function(){
     const head=document.createElement("div"); head.className="stage-head";
     const title=document.createElement("div"); title.className="stage-title";
     title.textContent="Этап "+(pos+1)+" из "+N+" · "+stage.shortTitle;
-    if(isPitch){
-      const b=document.createElement("span"); b.className="stage-badge"; b.textContent="дополнительный";
+    if(isPitch && state.checkMode){
+      const b=document.createElement("span"); b.className="stage-badge"; b.textContent="набор 5 (отладка)";
       title.appendChild(b);
     }
     if(state.checkMode){
@@ -1050,7 +1053,7 @@ const UI = (function(){
     });
     persist();
 
-    $("#stageCounter").textContent="Этап "+(pos+1)+" из "+N+(isPitch?" (доп.)":"");
+    $("#stageCounter").textContent="Этап "+(pos+1)+" из "+N;
   }
 
   function currentStageObj(isPitch){
@@ -1284,15 +1287,15 @@ function fillInstrNotes(){
     const totalStim = STAGES.reduce((n,st)=>n+st.sounds.length,0);
     if(totalStim===0){
       const d=document.createElement("div"); d.className="note err";
-      d.innerHTML='<b>Звуки не найдены.</b> В папке sounds/ нет файлов — будет доступен только этап питча. Добавьте звуки в sounds/1…4 или соберите свой набор в конструкторе (кнопка на главном экране).';
+      d.innerHTML='<b>Звуки не найдены.</b> Добавьте звуки в sounds/1…4 или соберите набор в конструкторе (кнопка на главном экране).';
       box.appendChild(d);
-    } else if(emptyStages.length>0){
+    } else if(emptyStages.length>0 && state.checkMode){
       const d=document.createElement("div"); d.className="note warn";
-      d.innerHTML='<b>Пропущены этапы без звуков:</b> '+emptyStages.join(", ")+'. Тест пойдёт по '+state.RUN.length+' этапам (включая питч).';
+      d.innerHTML='<b>Пропущены этапы без звуков:</b> '+emptyStages.join(", ")+'. Тест пойдёт по '+state.RUN.length+' этапам.';
       box.appendChild(d);
     } else {
       const d=document.createElement("div"); d.className="note ok";
-      d.innerHTML='<b>Загружено стимулов:</b> '+totalStim+' ('+STAGES.map(st=>st.sounds.length).join(" / ")+') из папки sounds/.';
+      d.innerHTML='<b>Загружено звуков:</b> '+totalStim+'.';
       box.appendChild(d);
     }
   } else {
@@ -1367,7 +1370,7 @@ function renderResults(){
     const pl=(state.stages[st.id]&&state.stages[st.id].placements)||{};
     chips.push('<span class="chip">'+st.shortTitle+': '+Object.keys(pl).length+'/'+n+'</span>');
   });
-  chips.push('<span class="chip">питч: '+Object.keys(state.pitch.placements||{}).length+'/'+PITCH_SOUNDS.length+'</span>');
+  chips.push('<span class="chip">Набор 5: '+Object.keys(state.pitch.placements||{}).length+'/'+PITCH_SOUNDS.length+'</span>');
   $("#statChips").innerHTML = chips.join("");
 }
 
@@ -1460,13 +1463,12 @@ function goRun(pos){
   const nxt=state.RUN[pos+1];
   $("#prevStageBtn").style.visibility="visible";
   $("#nextStageBtn").textContent =
-    (r.type==='pitch') ? "Завершить ✓" :
-    (nxt && nxt.type==='pitch') ? "К калибровке →" : "Далее →";
+    (r.type==='pitch') ? "Завершить ✓" : "Далее →";
 }
 function startRun(){
   if(state.RUN.length===0){
     /* ни звуков, ни питча — идти некуда */
-    toast("Нет ни одного этапа: добавьте звуки или включите питч (CONFIG.PITCH_ENABLED)", 4000);
+    toast("Нет ни одного этапа — добавьте звуки", 4000);
     showScreen("screenWelcome");
     return;
   }
@@ -1581,7 +1583,7 @@ function init(){
   });
   $("#calibNext").addEventListener("click", ()=>{
     const allAnswered = CALIB_TONES.every(t=> state.pitch.calib && state.pitch.calib[t.freq]);
-    if(!allAnswered){ toast("Отметьте слышимость для всех трёх тонов", 3000); return; }
+    if(!allAnswered){ toast("Отметьте слышимость для всех трёх сигналов", 3000); return; }
     goRun(pitchPos());
   });
   $("#downloadJsonBtn").addEventListener("click", ()=>{
