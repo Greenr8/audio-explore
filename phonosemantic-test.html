@@ -110,8 +110,7 @@
     border:1px solid rgba(255,255,255,.12); background:var(--tile-bg); color:#fff;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
     cursor:grab; font-weight:700; box-shadow:0 4px 14px rgba(0,0,0,.35); transition:transform .12s, box-shadow .12s, background .12s}
-  .tile .num{font-size:clamp(1.35rem,5vw,1.7rem); line-height:1}
-  .tile .play{font-size:.6rem; opacity:.55; letter-spacing:1px}
+  .tile .play{font-size:clamp(1.6rem,6vw,2.1rem); opacity:.9; letter-spacing:0; line-height:1}
   .tile .lbl{font-size:.55rem; font-weight:600; color:#ffe9a8; opacity:.9; max-width:92%;
     overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:0}
   .tile:hover{transform:translateY(-2px); background:var(--tile-bg-hover); box-shadow:0 8px 22px rgba(0,0,0,.45)}
@@ -918,9 +917,8 @@ const UI = (function(){
   function makeTile(sound){
     const t=document.createElement("div");
     t.className="tile"; t.dataset.soundId=sound.id; t.__sound=sound;
-    const num=document.createElement("span"); num.className="num"; num.textContent=sound.num;
     const pl=document.createElement("span"); pl.className="play"; pl.textContent="▶";
-    t.append(num, pl);
+    t.appendChild(pl);
     if(state.checkMode && sound.label){
       const lb=document.createElement("span"); lb.className="lbl"; lb.textContent=sound.label;
       t.appendChild(lb);
@@ -932,8 +930,6 @@ const UI = (function(){
   function makePin(sound){
     const p=document.createElement("div");
     p.className="pin"; p.dataset.soundId=sound.id; p.__sound=sound;
-    const s=document.createElement("span"); s.textContent=sound.num;
-    p.appendChild(s);
     if(state.checkMode){
       const extra=[];
       if(sound.label) extra.push(sound.label);
