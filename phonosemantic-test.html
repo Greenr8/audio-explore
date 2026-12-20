@@ -50,6 +50,9 @@
   input[type=text]{width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--line);
     background:#12152a; color:var(--ink); font-size:1rem; outline:none}
   input[type=text]:focus{border-color:var(--accent)}
+  select{width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--line);
+    background:#12152a; color:var(--ink); font-size:1rem; outline:none; appearance:none; -webkit-appearance:none}
+  select:focus{border-color:var(--accent)}
 
   .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px;
     padding:12px 18px; border-radius:10px; border:1px solid var(--line); background:var(--panel2);
@@ -206,9 +209,23 @@
       <div class="note"><b>Как проходит:</b> до 4 этапов фонем на кольце — гласные (МФА), палатальность, шумные согласные, все фонемы — плюс дополнительный этап высоты тона (питч). Пустые этапы пропускаются автоматически.</div>
       <label style="display:block;margin:14px 0 6px;font-weight:600">Ваше имя / псевдоним</label>
       <input type="text" id="participantName" placeholder="Например: Анна К. или anon-42" autocomplete="off">
+      <label style="display:block;margin:10px 0 4px;font-weight:600;font-size:.92rem">Возраст</label>
+      <select id="participantAge">
+        <option value="">— не указывать —</option>
+        <option value="<18">&lt; 18</option>
+        <option value="18-24">18–24</option>
+        <option value="25-34">25–34</option>
+        <option value="35-49">35–49</option>
+        <option value="50+">50+</option>
+      </select>
+      <label style="display:block;margin:10px 0 4px;font-weight:600;font-size:.92rem">Родной язык</label>
+      <input type="text" id="participantNativeLang" placeholder="русский" autocomplete="off">
+      <label style="display:block;margin:10px 0 4px;font-weight:600;font-size:.92rem">Другие языки, которые знаете</label>
+      <input type="text" id="participantOtherLangs" placeholder="английский, немецкий… (если нет — оставьте пустым)" autocomplete="off">
+      <p class="muted" style="font-size:.78rem;margin-top:12px">Нажимая «Начать», вы соглашаетесь на использование ваших ответов и демографических данных (возраст, языки) в исследовательских целях. Данные анонимны.</p>
       <label class="check-row" for="checkModeBox">
         <input type="checkbox" id="checkModeBox">
-        <span class="txt">Режим отладки для починки (не нажимать)
+        <span class="txt">Режим проверки (для исследователя)
           <small>На плитках видны метки звуков, тап по пину показывает метку и файл. Участнику не показывать.</small>
         </span>
       </label>
@@ -330,7 +347,10 @@ const CONFIG = {
   AUDIO_BASE: "./sounds/",
   STORE_KEY: "phono_test_results_v4",
   BUILDER_KEY: "phono_builder_sets_v1",
-  CHECK_KEY: "phono_check_mode"
+  CHECK_KEY: "phono_check_mode",
+  /* false — этап питча не добавляется вовсе (для чистого пилота по гласным).
+     Калибровка при этом тоже не показывается. */
+  PITCH_ENABLED: true
 };
 
 const STAGES = [
@@ -378,6 +398,9 @@ const CALIB_TONES = [
    ============================================================ */
 const state = {
   participantName:"",
+  age:"",
+  nativeLang:"",
+  otherLangs:"",
   sessionId:"sess_"+Date.now()+"_"+Math.random().toString(36).slice(2,9),
   startTime:0,
   source:"folders",           /* 'folders' | 'builder' */
@@ -658,6 +681,12 @@ const Builder = (function(){
     $("#builderBackBtn").addEventListener("click", ()=> showScreen("screenWelcome"));
     $("#builderLaunchBtn").addEventListener("click", ()=>{
       if(!launch()) return;
+      
+      state.participantName = ($("#participantName").value.trim()) || "Аноним";
+      state.age = $("#participantAge").value || "";
+      state.nativeLang = $("#participantNativeLang").value.trim() || "";
+      state.otherLangs = $("#participantOtherLangs").value.trim() || "";
+      
       state.startTime=Date.now();
       showScreen("screenInstr");
       fillInstrNotes();
@@ -742,12 +771,16 @@ function fillSounds(scan){
   });
 }
 
-/* RUN: непустые этапы + питч последним. Пустые папки пропускаются. */
+/* RUN: непустые этапы + питч последним (если включён). Пустые папки
+   пропускаются; при PITCH_ENABLED=false и пустых папках RUN пуст —
+   дальше идти нельзя (guard в startRun). */
 function buildRun(){
   state.RUN = STAGES
     .map((def, idx)=>({type:"stage", idx, def}))
     .filter(r=>r.def.sounds.length>0);
-  state.RUN.push({type:"pitch", def:PITCH_STAGE_DEF});
+  if(CONFIG.PITCH_ENABLED){
+    state.RUN.push({type:"pitch", def:PITCH_STAGE_DEF});
+  }
   state.runPos=0;
 }
 /* Новый запуск (папка или конструктор) = новая сессия: чистим
@@ -1078,6 +1111,7 @@ const UI = (function(){
   }
 
   function attachPinDragRing(pin, sound, wrap){
+    const isPitch = sound.freq !== undefined;
     Drag.attach(pin, {
       onTap:(el)=>{ SoundPlayer.play(sound, el); },
       onDragStart:(el)=>{
@@ -1103,6 +1137,13 @@ const UI = (function(){
         el.style.transform='translate(-50%,-50%) scale(1.15)';
         el.style.pointerEvents='none';
       },
+      /* pointercancel / lostpointercapture: reset() уже снёс inline-стили —
+         без этого пин остался бы без left/top и свалился бы в угол wrap.
+         dataset.angle во время drag не менялся — возвращаем пин на место. */
+      onCancel:(el)=>{
+        repositionPin(el, wrap);
+        saveRingPlacements(currentStageObj(isPitch), wrap, isPitch);
+      },
       onDrop:(el, tgt, pt)=>{
         const trayEl=document.querySelector(".tray");
         /* 1) явный дроп в tray → снять пин */
@@ -1110,7 +1151,6 @@ const UI = (function(){
           const oldAng=el.__origAngle;
           el.remove();
           recomputeClusterAngle(oldAng, wrap);
-          const isPitch = sound.freq!==undefined;
           const tile=makeTile(sound); trayEl.appendChild(tile);
           attachTileDrag(tile, sound, wrap, trayEl, currentStageObj(isPitch), isPitch);
           saveRingPlacements(currentStageObj(isPitch), wrap, isPitch);
@@ -1127,7 +1167,6 @@ const UI = (function(){
           const idx=clusterPinsAt(newAng, wrap, null).length;
           const off=radiusOffsetForIndex(idx, wrap);
           placePinOnRing(wrap, sound, newAng, off);
-          const isPitch = sound.freq!==undefined;
           saveRingPlacements(currentStageObj(isPitch), wrap, isPitch);
         } else {
           /* 3) отпустили далеко от кольца и не над tray → откат на прежнее место */
@@ -1135,7 +1174,6 @@ const UI = (function(){
           el.remove();
           recomputeClusterAngle(oldAng, wrap);
           placePinOnRing(wrap, sound, oldAng, oldOff);
-          const isPitch = sound.freq!==undefined;
           saveRingPlacements(currentStageObj(isPitch), wrap, isPitch);
           toast("Пин возвращён на прежнее место");
         }
@@ -1217,6 +1255,9 @@ function persist(){
   try{
     localStorage.setItem(CONFIG.STORE_KEY, JSON.stringify({
       participantName:state.participantName,
+      age:state.age,
+      nativeLang:state.nativeLang,
+      otherLangs:state.otherLangs,
       sessionId:state.sessionId,
       startTime:state.startTime,
       source:state.source,
@@ -1268,7 +1309,9 @@ function fillInstrNotes(){
 }
 
 /* CSV: stage, soundId, participantName, sessionId, pos_or_angle, offset,
-   rtMs, redragCount, freq, label (UTF-8 BOM для Excel) */
+   rtMs, redragCount, freq, label, fileName (UTF-8 BOM для Excel).
+   fileName — единственный способ понять, какой файл лёг на плитку,
+   когда folder-скан шёл без manifest/labels. */
 function buildCsvRows(){
   const rows=[];
   STAGES.forEach(st=>{
@@ -1277,19 +1320,19 @@ function buildCsvRows(){
     st.sounds.forEach(s=>{
       const p=pl[s.id];
       rows.push([st.id, s.id, state.participantName, state.sessionId,
-        p?p.angle:"", p?p.radiusOffset:"", p?p.rtMs:"", p?p.redragCount||0:"", "", s.label||""]);
+        p?p.angle:"", p?p.radiusOffset:"", p?p.rtMs:"", p?p.redragCount||0:"", "", s.label||"", s.fileName||""]);
     });
   });
   const pp=state.pitch.placements||{};
   PITCH_SOUNDS.forEach(s=>{
     const p=pp[s.id];
     rows.push(["pitch", s.id, state.participantName, state.sessionId,
-      p?p.angle:"", p?p.radiusOffset:"", p?p.rtMs:"", p?p.redragCount||0:"", s.freq, ""]);
+      p?p.angle:"", p?p.radiusOffset:"", p?p.rtMs:"", p?p.redragCount||0:"", s.freq, "", ""]);
   });
   return rows;
 }
 function buildCsv(){
-  const header=["stage","soundId","participantName","sessionId","pos_or_angle","offset","rtMs","redragCount","freq","label"];
+  const header=["stage","soundId","participantName","sessionId","pos_or_angle","offset","rtMs","redragCount","freq","label","fileName"];
   return "\ufeff"+[header].concat(buildCsvRows())
     .map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
 }
@@ -1298,6 +1341,9 @@ function buildPayload(){
   return {
     action:"submitPhono",
     participantName:state.participantName,
+    age:state.age,
+    nativeLang:state.nativeLang,
+    otherLangs:state.otherLangs,
     sessionId:state.sessionId,
     startTime:state.startTime,
     durationMs:Date.now()-state.startTime,
@@ -1418,6 +1464,12 @@ function goRun(pos){
     (nxt && nxt.type==='pitch') ? "К калибровке →" : "Далее →";
 }
 function startRun(){
+  if(state.RUN.length===0){
+    /* ни звуков, ни питча — идти некуда */
+    toast("Нет ни одного этапа: добавьте звуки или включите питч (CONFIG.PITCH_ENABLED)", 4000);
+    showScreen("screenWelcome");
+    return;
+  }
   if(state.RUN[0].type==='pitch'){
     /* нет ни одного фонемного этапа — сразу калибровка */
     UI.buildCalib(); showScreen("screenCalib");
@@ -1471,8 +1523,11 @@ async function runScanAndStart(){
    ============================================================ */
 function initCheckMode(){
   const params=new URLSearchParams(location.search);
-  if(params.get('check')==='1'){ state.checkMode=true; try{ localStorage.setItem(CONFIG.CHECK_KEY,'1'); }catch(_){} }
-  else if(params.get('check')==='0'){ state.checkMode=false; try{ localStorage.setItem(CONFIG.CHECK_KEY,'0'); }catch(_){} }
+  /* URL-параметр — сессионный (не пишем в localStorage), чтобы участник,
+     открывший ссылку с ?check=1 после исследователя, не увидел метки.
+     Постоянно запоминается только осознанный чекбокс. */
+  if(params.get('check')==='1'){ state.checkMode=true; }
+  else if(params.get('check')==='0'){ state.checkMode=false; }
   else { state.checkMode = localStorage.getItem(CONFIG.CHECK_KEY)==='1'; }
   const box=$("#checkModeBox");
   box.checked=state.checkMode;
@@ -1490,6 +1545,9 @@ function init(){
   $("#startBtn").addEventListener("click", ()=>{
     const name=$("#participantName").value.trim() || "Аноним";
     state.participantName=name;
+    state.age=$("#participantAge").value || "";
+    state.nativeLang=$("#participantNativeLang").value.trim() || "";
+    state.otherLangs=$("#participantOtherLangs").value.trim() || "";
     SoundPlayer.unlock();
     runScanAndStart();
   });
