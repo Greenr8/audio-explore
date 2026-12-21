@@ -22,15 +22,16 @@
     {"file": "Mid-central_vowel_ə.ogg.mp3", "label": "ə /ə/"},
     {"file": "Open_central_unrounded_vowel_ä.ogg.mp3", "label": "ä /ä/"},
     {"file": "Near-close_near-front_unrounded_vowel_ɪ.ogg.mp3", "label": "ɪ /ɪ/"},
-    {"file": "Near-close_near-back_rounded_vowel_ʊ.ogg.mp3",   "label": "ʊ /ʊ/"},
-    {"file": "Near-open_front_unrounded_vowel_æ.ogg.mp3",      "label": "æ /æ/"},
-    {"file": "Near-open_central_unrounded_vowel_ɐ.ogg.mp3",    "label": "ɐ /ɐ/"},
-    {"file": "Open-mid_back_unrounded_vowel_ʌ.ogg.mp3",        "label": "ʌ /ʌ/"},
-    {"file": "Open-mid_central_unrounded_vowel_ɜ.ogg.mp3",     "label": "ɜ /ɜ/"},
-    {"file": "Open-mid_central_rounded_vowel_ɞ.ogg.mp3",       "label": "ɞ /ɞ/"},
-    {"file": "Close-mid_front_rounded_vowel_ø.ogg.mp3",        "label": "ø /ø/"},
-    {"file": "Open-mid_front_rounded_vowel_œ.ogg.mp3",         "label": "œ /œ/"},
-    {"file": "Close-mid_back_unrounded_vowel_ɤ.ogg.mp3",       "label": "ɤ /ɤ/"},
-    {"file": "Close_central_unrounded_vowel_ɨ.ogg.mp3",        "label": "ɨ /ɨ/"},
-    {"file": "Close_back_unrounded_vowel_ɯ.ogg.mp3",           "label": "ɯ /ɯ/"}
+    {"file": "Near-close_near-back_rounded_vowel_ʊ.ogg.mp3", "label": "ʊ /ʊ/"},
+    {"file": "Near-open_front_unrounded_vowel_æ.ogg.mp3", "label": "æ /æ/"},
+    {"file": "Near-open_central_unrounded_vowel_ɐ.ogg.mp3", "label": "ɐ /ɐ/"},
+    {"file": "Close_central_rounded_vowel_ʉ.ogg.mp3", "label": "ʉ /ʉ/"},
+    {"file": "Open-mid_central_unrounded_vowel_ɜ.ogg.mp3", "label": "ɜ /ɜ/"},
+    {"file": "Open-mid_central_rounded_vowel_ɞ.ogg.mp3", "label": "ɞ /ɞ/"},
+    {"file": "Close-mid_front_rounded_vowel_ø.ogg.mp3", "label": "ø /ø/"},
+    {"file": "Open-mid_front_rounded_vowel_œ.ogg.mp3", "label": "œ /œ/"},
+    {"file": "Close-mid_back_unrounded_vowel_ɤ.ogg.mp3", "label": "ɤ /ɤ/"},
+    {"file": "Close_central_unrounded_vowel_ɨ.ogg.mp3", "label": "ɨ /ɨ/"},
+    {"file": "Close_back_unrounded_vowel_ɯ.ogg.mp3", "label": "ɯ /ɯ/"}
+  ]
 }
