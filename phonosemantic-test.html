@@ -234,6 +234,12 @@
       <input type="text" id="participantNativeLang" placeholder="русский" autocomplete="off">
       <label style="display:block;margin:10px 0 4px;font-weight:600;font-size:.92rem">Другие языки, которые знаете</label>
       <input type="text" id="participantOtherLangs" placeholder="английский, немецкий… (если нет — оставьте пустым)" autocomplete="off">
+      <label class="check-row" for="warmupBox">
+        <input type="checkbox" id="warmupBox" checked>
+        <span class="txt">Разогрев перед началом
+          <small>7 коротких музыкальных звуков (~40 секунд). Снимите галочку — сразу к гласным.</small>
+        </span>
+      </label>
       <p class="muted" style="font-size:.78rem;margin-top:12px">Нажимая «Начать», вы соглашаетесь на использование ваших ответов и демографических данных (возраст, языки) в исследовательских целях. Данные анонимны.</p>
       <details style="margin-top:12px;font-size:.78rem;color:#9aa3c7">
         <summary style="cursor:pointer">🔧 для исследователя</summary>
@@ -370,7 +376,7 @@ const CONFIG = {
   CHECK_KEY: "phono_check_mode",
   /* false — этап питча не добавляется вовсе (для чистого пилота по гласным).
      Калибровка при этом тоже не показывается. */
-  PITCH_ENABLED: true
+  PITCH_ENABLED: false
 };
 
 const STAGES = [
@@ -421,6 +427,7 @@ const state = {
   age:"",
   nativeLang:"",
   otherLangs:"",
+  warmup:true,
   sessionId:"sess_"+Date.now()+"_"+Math.random().toString(36).slice(2,9),
   startTime:0,
   source:"folders",           /* 'folders' | 'builder' */
@@ -512,6 +519,8 @@ const SoundPlayer = {
     try{
       a.pause();
       try{ a.currentTime=0; }catch(_){}
+      /* разогрев (set1) — приглушить вдвое, чтобы не шокировать громкостью */
+      try{ a.volume = (sound.id||'').startsWith('set1_') ? 0.5 : 1.0; }catch(_){}
       const pr=a.play();
       if(pr && pr.catch) pr.catch(()=>{ toast('Не удалось воспроизвести #'+sound.num); });
     }catch(e){ toast('Ошибка воспроизведения'); }
@@ -797,7 +806,11 @@ function fillSounds(scan){
 function buildRun(){
   state.RUN = STAGES
     .map((def, idx)=>({type:"stage", idx, def}))
-    .filter(r=>r.def.sounds.length>0);
+    .filter(r=>{
+      if(r.def.sounds.length === 0) return false;
+      if(r.def.id === 'set1' && !state.warmup) return false;
+      return true;
+    });
   if(CONFIG.PITCH_ENABLED){
     state.RUN.push({type:"pitch", def:PITCH_STAGE_DEF});
   }
@@ -1340,12 +1353,14 @@ function buildCsvRows(){
         p?p.angle:"", p?p.radiusOffset:"", p?p.rtMs:"", p?p.redragCount||0:"", "", s.label||"", s.fileName||""]);
     });
   });
-  const pp=state.pitch.placements||{};
-  PITCH_SOUNDS.forEach(s=>{
-    const p=pp[s.id];
-    rows.push(["pitch", s.id, state.participantName, state.sessionId,
-      p?p.angle:"", p?p.radiusOffset:"", p?p.rtMs:"", p?p.redragCount||0:"", s.freq, "", ""]);
-  });
+  if(CONFIG.PITCH_ENABLED){
+    const pp=state.pitch.placements||{};
+    PITCH_SOUNDS.forEach(s=>{
+      const p=pp[s.id];
+      rows.push(["pitch", s.id, state.participantName, state.sessionId,
+        p?p.angle:"", p?p.radiusOffset:"", p?p.rtMs:"", p?p.redragCount||0:"", s.freq, "", ""]);
+    });
+  }
   return rows;
 }
 function buildCsv(){
@@ -1384,7 +1399,7 @@ function renderResults(){
     const pl=(state.stages[st.id]&&state.stages[st.id].placements)||{};
     chips.push('<span class="chip">'+st.shortTitle+': '+Object.keys(pl).length+'/'+n+'</span>');
   });
-  chips.push('<span class="chip">Набор 5: '+Object.keys(state.pitch.placements||{}).length+'/'+PITCH_SOUNDS.length+'</span>');
+  if(CONFIG.PITCH_ENABLED) chips.push('<span class="chip">Набор 5: '+Object.keys(state.pitch.placements||{}).length+'/'+PITCH_SOUNDS.length+'</span>');
   $("#statChips").innerHTML = chips.join("");
 }
 
@@ -1465,14 +1480,16 @@ async function sendPerItem(){
         st.id+":#"+s.num);
     }
   }
-  const pp=state.pitch.placements||{};
-  for(const s of PITCH_SOUNDS){
-    const p=pp[s.id];
-    await sendOne("phono_pitch_"+s.id,
-      JSON.stringify({stage:"pitch", soundId:s.id, num:s.num, freq:s.freq,
-        angle:p?p.angle:null, radiusOffset:p?p.radiusOffset:null, rtMs:p?p.rtMs:null,
-        redragCount:p?(p.redragCount||0):null}),
-      "pitch:#"+s.num+"@"+s.freq+"Hz");
+  if(CONFIG.PITCH_ENABLED){
+    const pp=state.pitch.placements||{};
+    for(const s of PITCH_SOUNDS){
+      const p=pp[s.id];
+      await sendOne("phono_pitch_"+s.id,
+        JSON.stringify({stage:"pitch", soundId:s.id, num:s.num, freq:s.freq,
+          angle:p?p.angle:null, radiusOffset:p?p.radiusOffset:null, rtMs:p?p.rtMs:null,
+          redragCount:p?(p.redragCount||0):null}),
+        "pitch:#"+s.num+"@"+s.freq+"Hz");
+    }
   }
   return okCount>0 && okCount>=total*0.5;
 }
@@ -1583,6 +1600,7 @@ function init(){
     state.age=$("#participantAge").value || "";
     state.nativeLang=$("#participantNativeLang").value.trim() || "";
     state.otherLangs=$("#participantOtherLangs").value.trim() || "";
+    state.warmup = $("#warmupBox") ? !!$("#warmupBox").checked : true;
     SoundPlayer.unlock();
     runScanAndStart();
   });
